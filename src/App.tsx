@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Chess, type Square } from 'chess.js'
-import { Activity, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronDown, CircleHelp, Crown, Download, Gauge, Lightbulb, RotateCcw, Sparkles, Swords, Undo2, Upload } from 'lucide-react'
+import { Activity, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronDown, CircleHelp, Crown, Download, Gauge, Lightbulb, Moon, RotateCcw, Sparkles, Sun, Swords, Undo2, Upload } from 'lucide-react'
 import './assets/chessground-cburnett.css'
 import './App.css'
 
 type View = 'play' | 'openings' | 'progress' | 'saved'
 type Level = 'beginner' | 'club' | 'advanced'
+type Theme = 'light' | 'dark'
 type MoveGrade = 'Best' | 'Excellent' | 'Good' | 'Inaccuracy' | 'Mistake' | 'Blunder'
 type SavedGame = {
   id: string
@@ -26,6 +27,7 @@ type StoredWorkspace = {
   studiedOpenings: string[]
   blunderWarnings: boolean
   showMoveTypes: boolean
+  theme: Theme
 }
 
 const levels: { id: Level; label: string; skill: number; depth: number }[] = [
@@ -91,6 +93,7 @@ function loadWorkspace() {
     studiedOpenings: [] as string[],
     blunderWarnings: true,
     showMoveTypes: true,
+    theme: 'light' as Theme,
     reviewedMove: '',
     moveGrade: null as MoveGrade | null,
   }
@@ -111,6 +114,7 @@ function loadWorkspace() {
       studiedOpenings: Array.isArray(stored.studiedOpenings) ? stored.studiedOpenings.filter((id): id is string => typeof id === 'string') : [],
       blunderWarnings: typeof stored.blunderWarnings === 'boolean' ? stored.blunderWarnings : true,
       showMoveTypes: typeof stored.showMoveTypes === 'boolean' ? stored.showMoveTypes : true,
+      theme: stored.theme === 'dark' ? 'dark' as Theme : 'light' as Theme,
       reviewedMove: currentGame?.reviewedMove ?? '',
       moveGrade: currentGame?.moveGrade ?? null,
     }
@@ -141,6 +145,7 @@ function App() {
   const [moves, setMoves] = useState(() => initialWorkspace.game.history({ verbose: true }))
   const [view, setView] = useState<View>('play')
   const viewRef = useRef(view)
+  const [theme, setTheme] = useState<Theme>(initialWorkspace.theme)
   const [level, setLevel] = useState<Level>(initialWorkspace.currentLevel)
   const [engineReady, setEngineReady] = useState(false)
   const [engineStatus, setEngineStatus] = useState('Starting engine')
@@ -214,13 +219,13 @@ function App() {
   }, [showMoveTypes])
 
   useEffect(() => {
-    const workspace: StoredWorkspace = { version: 1, games: savedGames, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes }
+    const workspace: StoredWorkspace = { version: 1, games: savedGames, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes, theme }
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(workspace))
     } catch {
       console.warn('Unable to persist Endgame saves in local storage.')
     }
-  }, [savedGames, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes])
+  }, [savedGames, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes, theme])
 
   function startEngineSearch(search: { fen: string; skill: number; depth: number }) {
     const worker = workerRef.current
@@ -433,7 +438,7 @@ function App() {
   function exportGames() {
     const snapshot = makeCurrentSave()
     const games = [snapshot, ...savedGames.filter((game) => game.id !== snapshot.id)].slice(0, 10)
-    const backup: StoredWorkspace = { version: 1, games, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes }
+    const backup: StoredWorkspace = { version: 1, games, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes, theme }
     setSavedGames(games)
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
     const link = document.createElement('a')
@@ -474,6 +479,7 @@ function App() {
         showMoveTypesRef.current = importShowMoveTypes
         setBlunderWarnings(importBlunderWarnings)
         setShowMoveTypes(importShowMoveTypes)
+        setTheme(imported.theme === 'dark' ? 'dark' : 'light')
         setBlunderWarning(false)
         setLevel(activeGame.level)
         setFen(game.fen())
@@ -570,7 +576,7 @@ function App() {
     : boardPosition.isDraw() ? 'Draw game' : null
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-theme={theme}>
       <header className="topbar">
         <a className="brand" href="#home" onClick={(event) => event.preventDefault()} aria-label="Endgame home"><span className="brand-mark"><Crown size={18} strokeWidth={2.2} /></span><span>ENDGAME<span className="brand-period">.</span></span></a>
         <nav className="main-nav" aria-label="Main navigation">
@@ -579,7 +585,7 @@ function App() {
           <button className={view === 'saved' ? 'nav-item saved-nav active' : 'nav-item saved-nav'} aria-label="Saved games" title="Saved games" onClick={() => setView('saved')}><Bookmark size={16} /> Saved</button>
           <button className={view === 'progress' ? 'nav-item active' : 'nav-item'} onClick={() => setView('progress')}><Activity size={16} /> Progress</button>
         </nav>
-        <div className="profile-chip"><span className="profile-dot">H</span><span className="profile-name">Learner</span><ChevronDown size={14} /></div>
+        <div className="profile-chip"><button className="theme-toggle" title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button><span className="profile-dot">H</span><span className="profile-name">Learner</span><ChevronDown size={14} /></div>
       </header>
 
       <main className="workspace">

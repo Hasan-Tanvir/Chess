@@ -16,6 +16,7 @@ Open the local URL printed by Vite. Verify production assets with `npm run build
 - Play legal moves against Stockfish at Beginner, Club player, or Advanced strength.
 - Review evaluation, the best move and continuation, move history, and move-quality coaching.
 - Toggle blunder alerts and show or hide move-type labels.
+- Switch between light and dark themes; board motion respects reduced-motion preferences.
 - Study the Italian Game, Sicilian Defense, and Queen's Gambit with main lines and variations.
 - Autosave the current game and progression locally; keep the latest 10 games and resume any saved position.
 - Export a JSON backup and import it on another device. Automatic cloud sync requires a cloud account/backend and is not configured in this version.
