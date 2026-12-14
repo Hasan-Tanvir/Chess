@@ -6,6 +6,7 @@ import './App.css'
 
 type View = 'play' | 'openings' | 'progress' | 'saved'
 type Level = 'beginner' | 'club' | 'advanced'
+type MoveGrade = 'Best' | 'Excellent' | 'Good' | 'Inaccuracy' | 'Mistake' | 'Blunder'
 type SavedGame = {
   id: string
   updatedAt: string
@@ -14,6 +15,8 @@ type SavedGame = {
   pgn: string
   san: string[]
   status: 'saved' | 'complete'
+  reviewedMove?: string
+  moveGrade?: MoveGrade | null
 }
 type StoredWorkspace = {
   version: 1
@@ -38,6 +41,7 @@ const openings = [
 ]
 
 const SAVE_KEY = 'endgame.workspace.v1'
+const moveGrades: MoveGrade[] = ['Best', 'Excellent', 'Good', 'Inaccuracy', 'Mistake', 'Blunder']
 const PIECE_NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 function createGameId() {
@@ -52,7 +56,9 @@ function isSavedGame(value: unknown): value is SavedGame {
     !levels.some((level) => level.id === game.level) || typeof game.fen !== 'string' ||
     typeof game.pgn !== 'string' || !Array.isArray(game.san) ||
     !game.san.every((move) => typeof move === 'string') ||
-    (game.status !== 'saved' && game.status !== 'complete')
+    (game.status !== 'saved' && game.status !== 'complete') ||
+    (game.reviewedMove !== undefined && typeof game.reviewedMove !== 'string') ||
+    (game.moveGrade !== undefined && game.moveGrade !== null && !moveGrades.includes(game.moveGrade))
   ) return false
   try {
     if (game.pgn) {
@@ -85,6 +91,8 @@ function loadWorkspace() {
     studiedOpenings: [] as string[],
     blunderWarnings: true,
     showMoveTypes: true,
+    reviewedMove: '',
+    moveGrade: null as MoveGrade | null,
   }
   try {
     const raw = localStorage.getItem(SAVE_KEY)
@@ -103,6 +111,8 @@ function loadWorkspace() {
       studiedOpenings: Array.isArray(stored.studiedOpenings) ? stored.studiedOpenings.filter((id): id is string => typeof id === 'string') : [],
       blunderWarnings: typeof stored.blunderWarnings === 'boolean' ? stored.blunderWarnings : true,
       showMoveTypes: typeof stored.showMoveTypes === 'boolean' ? stored.showMoveTypes : true,
+      reviewedMove: currentGame?.reviewedMove ?? '',
+      moveGrade: currentGame?.moveGrade ?? null,
     }
   } catch {
     return emptyWorkspace
@@ -136,10 +146,13 @@ function App() {
   const [engineStatus, setEngineStatus] = useState('Starting engine')
   const [evaluation, setEvaluation] = useState<number | null>(null)
   const [bestLine, setBestLine] = useState('Waiting for position')
+  const [bestMoveUci, setBestMoveUci] = useState('')
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null)
   const [legalTargets, setLegalTargets] = useState<Square[]>([])
   const [lastMove, setLastMove] = useState<[Square, Square] | null>(null)
   const [feedback, setFeedback] = useState('Make a move to begin your lesson.')
+  const [reviewedMove, setReviewedMove] = useState(initialWorkspace.reviewedMove)
+  const [moveGrade, setMoveGrade] = useState<MoveGrade | null>(initialWorkspace.moveGrade)
   const [blunderWarnings, setBlunderWarnings] = useState(initialWorkspace.blunderWarnings)
   const [showMoveTypes, setShowMoveTypes] = useState(initialWorkspace.showMoveTypes)
   const [blunderWarning, setBlunderWarning] = useState(false)
@@ -151,6 +164,9 @@ function App() {
   const levelRef = useRef(initialWorkspace.currentLevel)
   const blunderWarningsRef = useRef(initialWorkspace.blunderWarnings)
   const showMoveTypesRef = useRef(initialWorkspace.showMoveTypes)
+  const reviewedMoveRef = useRef(initialWorkspace.reviewedMove)
+  const moveGradeRef = useRef<MoveGrade | null>(initialWorkspace.moveGrade)
+  const moveWasBestRef = useRef(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
   const [openingId, setOpeningId] = useState(openings[0].id)
   const [openingVariation, setOpeningVariation] = useState(false)
@@ -164,6 +180,7 @@ function App() {
   const bestLineMoves = bestLine === 'Waiting for position' ? [] : bestLine.split(' ').filter(Boolean)
   const bestMove = bestLineMoves[0] ?? '--'
   const bestContinuation = bestLineMoves.slice(1).join(' ') || (bestLineMoves.length ? 'No continuation available' : 'Waiting for engine analysis')
+  const bestMovePosition = bestMoveUci.length >= 4 ? `${bestMoveUci.slice(0, 2)} → ${bestMoveUci.slice(2, 4)}` : 'Engine thinking'
 
   function makeCurrentSave(levelOverride = levelRef.current): SavedGame {
     const game = gameRef.current
@@ -175,6 +192,8 @@ function App() {
       pgn: game.pgn(),
       san: game.history(),
       status: game.isGameOver() ? 'complete' : 'saved',
+      reviewedMove: reviewedMoveRef.current,
+      moveGrade: moveGradeRef.current,
     }
   }
 
@@ -237,7 +256,11 @@ function App() {
           evalRef.current = whiteScore
           setEvaluation(whiteScore)
         }
-        if (pvMatch) setBestLine(formatPrincipalVariation(activeFenRef.current, pvMatch[1]))
+        if (pvMatch) {
+          const pvMoves = pvMatch[1].split(' ')
+          setBestMoveUci(pvMoves[0] ?? '')
+          setBestLine(formatPrincipalVariation(activeFenRef.current, pvMatch[1]))
+        }
       } else if (line.startsWith('bestmove ')) {
         const searchFen = activeFenRef.current
         searchBusyRef.current = false
@@ -256,6 +279,8 @@ function App() {
         const move = gameRef.current.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] ?? 'q' })
         if (!move) return
         gradeLastMove()
+        setBestLine('Waiting for position')
+        setBestMoveUci('')
         setFen(gameRef.current.fen())
         setMoves(gameRef.current.history({ verbose: true }))
         setLastMove([move.from, move.to])
@@ -292,14 +317,23 @@ function App() {
     moveStartEvalRef.current = null
     if (before === null || after === null) {
       setBlunderWarning(false)
+      moveGradeRef.current = null
+      setMoveGrade(null)
       setFeedback('Position analysed. Look for active pieces and king safety.')
       return
     }
-    const change = after - before
-    const grade = change > 0.6 ? 'Excellent move' : change > -0.15 ? 'Good move' : change > -0.8 ? 'Inaccuracy' : 'Blunder'
+    const loss = before - after
+    const grade: MoveGrade = moveWasBestRef.current ? 'Best'
+      : loss < -0.6 ? 'Excellent'
+        : loss <= 0.15 ? 'Good'
+          : loss <= 0.6 ? 'Inaccuracy'
+            : loss <= 1.5 ? 'Mistake' : 'Blunder'
+    moveWasBestRef.current = false
+    moveGradeRef.current = grade
+    setMoveGrade(grade)
     const warn = grade === 'Blunder' && blunderWarningsRef.current
     setBlunderWarning(warn)
-    const tip = change > -0.15 ? 'You kept the position healthy. Keep developing with tempo.' : 'Check for undefended pieces and forcing replies before committing.'
+    const tip = loss <= 0.15 ? 'You kept the position healthy. Keep developing with tempo.' : 'Check for undefended pieces and forcing replies before committing.'
     const prefix = warn ? 'Blunder warning. ' : showMoveTypesRef.current ? `${grade}. ` : ''
     setFeedback(`${prefix}${tip}`)
   }
@@ -311,6 +345,11 @@ function App() {
     const move = game.move({ from, to, promotion: 'q' })
     if (!move) return
     gameRef.current = game
+    moveWasBestRef.current = move.san === bestMove
+    reviewedMoveRef.current = move.san
+    moveGradeRef.current = null
+    setReviewedMove(move.san)
+    setMoveGrade(null)
     if (game.isGameOver()) setCompletedGames((count) => count + 1)
     setBlunderWarning(false)
     setFeedback('Move played. Stockfish is checking your idea...')
@@ -355,6 +394,11 @@ function App() {
     setLegalTargets([])
     setEvaluation(null)
     setBlunderWarning(false)
+    reviewedMoveRef.current = ''
+    moveGradeRef.current = null
+    setReviewedMove('')
+    setMoveGrade(null)
+    moveWasBestRef.current = false
     setFeedback('Make a move to begin your lesson.')
     setView('play')
   }
@@ -374,6 +418,11 @@ function App() {
     setLevel(savedGame.level)
     setEvaluation(null)
     setBlunderWarning(false)
+    reviewedMoveRef.current = savedGame.reviewedMove ?? ''
+    moveGradeRef.current = savedGame.moveGrade ?? null
+    setReviewedMove(reviewedMoveRef.current)
+    setMoveGrade(moveGradeRef.current)
+    moveWasBestRef.current = false
     setLastMove(game.history({ verbose: true }).slice(-1).map((move) => [move.from, move.to] as [Square, Square])[0] ?? null)
     setSelectedSquare(null)
     setLegalTargets([])
@@ -414,6 +463,11 @@ function App() {
         setCurrentGameId(activeGame.id)
         setCompletedGames(Number.isInteger(imported.completedGames) ? Math.max(0, imported.completedGames as number) : 0)
         setStudiedOpenings(Array.isArray(imported.studiedOpenings) ? imported.studiedOpenings.filter((id): id is string => typeof id === 'string') : [])
+        reviewedMoveRef.current = activeGame.reviewedMove ?? ''
+        moveGradeRef.current = activeGame.moveGrade ?? null
+        setReviewedMove(reviewedMoveRef.current)
+        setMoveGrade(moveGradeRef.current)
+        moveWasBestRef.current = false
         const importBlunderWarnings = typeof imported.blunderWarnings === 'boolean' ? imported.blunderWarnings : true
         const importShowMoveTypes = typeof imported.showMoveTypes === 'boolean' ? imported.showMoveTypes : true
         blunderWarningsRef.current = importBlunderWarnings
@@ -443,6 +497,12 @@ function App() {
     const history = game.history({ verbose: true })
     setFen(game.fen())
     setMoves(history)
+    reviewedMoveRef.current = ''
+    moveGradeRef.current = null
+    moveWasBestRef.current = false
+    setReviewedMove('')
+    setMoveGrade(null)
+    setBlunderWarning(false)
     saveCurrentGame(undefined, false)
     setLastMove(history.length ? [history[history.length - 1].from, history[history.length - 1].to] : null)
     setFeedback('Take another look at that position.')
@@ -487,6 +547,12 @@ function App() {
     setCurrentGameId(createGameId())
     for (const san of currentLine) game.move(san)
     gameRef.current = game
+    reviewedMoveRef.current = ''
+    moveGradeRef.current = null
+    moveWasBestRef.current = false
+    setReviewedMove('')
+    setMoveGrade(null)
+    setBlunderWarning(false)
     const history = game.history({ verbose: true })
     setFen(game.fen())
     setMoves(history)
@@ -498,6 +564,7 @@ function App() {
 
   const scoreText = evaluation === null ? '--' : `${evaluation > 0 ? '+' : ''}${evaluation.toFixed(1)}`
   const sideToMove = boardPosition.turn() === 'w' ? 'White to move · Your turn' : 'Black to move · Stockfish'
+  const mobileMoveType = showMoveTypes ? moveGrade ?? (reviewedMove ? 'Review pending' : 'No move yet') : 'Move type hidden'
   const gameResult = boardPosition.isCheckmate()
     ? boardPosition.turn() === 'w' ? 'Checkmate. Engine wins.' : 'Checkmate. You win!'
     : boardPosition.isDraw() ? 'Draw game' : null
@@ -547,6 +614,7 @@ function App() {
 
             <section className="board-column">
               {view === 'play' ? <div className="opponent-strip"><div className="opponent-avatar"><Crown size={17} /></div><div className="opponent-copy"><strong>Stockfish <span className="engine-badge">{currentLevel.label}</span></strong><span>{sideToMove}</span></div><div className="engine-pulse"><span /></div></div> : <div className="study-heading"><div><p className="eyebrow">{currentOpening.eco} · {currentOpening.style.toUpperCase()}</p><h2>{currentOpening.name}</h2></div><span className="study-step">{studyPly} <span>/ {currentLine.length}</span></span></div>}
+              {view === 'play' && <div className={`mobile-move-summary${blunderWarning ? ' has-warning' : ''}`}><div className="mobile-summary-cell"><span>ENGINE BEST</span><strong>{bestMove}</strong><small>{bestMovePosition}</small></div><div className="mobile-summary-cell"><span>YOUR LAST MOVE</span><strong>{reviewedMove || '--'}</strong><small>{mobileMoveType}</small></div>{blunderWarning && <p className="mobile-blunder-notice">Blunder warning · review this move</p>}</div>}
               <div className="board-frame"><div className="eval-rail" aria-label="Position evaluation"><div className="eval-fill" style={{ height: `${evaluation === null ? 50 : Math.max(8, Math.min(92, 50 + evaluation * 12))}%` }} /><span className="eval-label">{scoreText}</span></div><div className="chessboard cg-wrap" role="grid" aria-label="Chess board">{boardPosition.board().flatMap((row, rowIndex) => row.map((piece, fileIndex) => {
                 const square = `${'abcdefgh'[fileIndex]}${8 - rowIndex}` as Square
                 const light = (rowIndex + fileIndex) % 2 === 0
@@ -560,7 +628,7 @@ function App() {
 
             <aside className="right-rail">
               {view === 'play' ? <>
-                <section className="analysis-panel"><div className="panel-heading"><div><p className="eyebrow">LIVE ANALYSIS</p><h2>Position insight</h2></div><span className="analysis-dot" /></div><div className="eval-summary"><span className="eval-number">{scoreText}</span><span className="eval-caption">evaluation<br />for White</span></div><div className="analysis-status"><span className="status-dot" />{engineStatus}</div><div className="best-line"><span className="best-line-label">BEST MOVE</span><strong className="best-move">{bestMove}</strong><span className="best-line-label">CONTINUATION</span><span>{bestContinuation}</span></div></section>
+                <section className="analysis-panel"><div className="panel-heading"><div><p className="eyebrow">LIVE ANALYSIS</p><h2>Position insight</h2></div><span className="analysis-dot" /></div><div className="eval-summary"><span className="eval-number">{scoreText}</span><span className="eval-caption">evaluation<br />for White</span></div><div className="analysis-status"><span className="status-dot" />{engineStatus}</div><div className="best-line"><span className="best-line-label">BEST MOVE</span><strong className="best-move">{bestMove}</strong><span className="best-move-position">{bestMovePosition}</span><span className="best-line-label">CONTINUATION</span><span>{bestContinuation}</span></div></section>
                 <section className={`coach-panel${blunderWarning ? ' blunder-warning' : ''}`}><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">COACH'S NOTE</p><h3>Move review</h3></div></div><p className="coach-message">{feedback}</p><div className="review-options"><label className="setting-row"><span><strong>Blunder alerts</strong><small>Warn on major evaluation drops</small></span><input type="checkbox" checked={blunderWarnings} onChange={(event) => { blunderWarningsRef.current = event.currentTarget.checked; setBlunderWarnings(event.currentTarget.checked) }} /></label><label className="setting-row"><span><strong>Show move labels</strong><small>Hide move type feedback when off</small></span><input type="checkbox" checked={showMoveTypes} onChange={(event) => { showMoveTypesRef.current = event.currentTarget.checked; setShowMoveTypes(event.currentTarget.checked) }} /></label></div></section>
                 <section className="moves-panel"><div className="moves-heading"><h3>Move history</h3><span>{moves.length ? `${Math.ceil(moves.length / 2)} turns` : 'New game'}</span></div><div className="move-list">{moves.length ? Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => <div className="move-row" key={index}><span className="move-number">{index + 1}.</span><span>{moves[index * 2]?.san}</span><span>{moves[index * 2 + 1]?.san ?? ''}</span></div>) : <p className="empty-moves">Your moves will appear here.</p>}</div></section>
               </> : <>

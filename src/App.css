@@ -506,7 +506,7 @@
   border-radius: 50%;
 }
 
-.target:has(.piece)::after {
+.target:has(.chess-piece-icon)::after {
   width: 86%;
   height: 86%;
   background: transparent;
@@ -643,6 +643,13 @@
   color: var(--green);
   font: 700 20px/1 var(--display);
 }
+
+.best-move-position {
+  color: #78847b;
+  font: 9px/1.2 var(--mono);
+}
+
+.mobile-move-summary { display: none; }
 
 .coach-panel.blunder-warning {
   background: #fbf0eb;
@@ -1068,13 +1075,31 @@
   .moves-panel { grid-column: 1 / -1; }
   .opponent-strip, .study-heading { min-height: 40px; margin-bottom: 7px; }
   .opponent-avatar { width: 30px; height: 30px; }
+  .mobile-move-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 12px;
+    margin: 0 0 8px;
+    padding: 9px 11px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+  }
+  .mobile-summary-cell { display: grid; min-width: 0; gap: 3px; }
+  .mobile-summary-cell > span { color: #89938b; font: 700 8px/1 var(--mono); letter-spacing: .5px; }
+  .mobile-summary-cell strong { overflow: hidden; color: var(--green); font: 700 16px/1.05 var(--display); text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-summary-cell small { overflow: hidden; color: #758078; font: 8px/1.3 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-move-summary.has-warning { background: #fbf0eb; border-color: #e8c1b2; }
+  .mobile-move-summary.has-warning .mobile-summary-cell:last-of-type strong,
+  .mobile-blunder-notice { color: #a9422c; }
+  .mobile-blunder-notice { grid-column: 1 / -1; margin: 0; font-size: 9px; font-weight: 700; }
   .board-frame { grid-template-columns: 10px minmax(0, 1fr); gap: 6px; }
   .chessboard { border-width: 3px; }
   .chess-piece-icon { width: 88%; height: 88%; }
   .rank-label, .file-label { font-size: 7px; }
   .rank-label { top: 2px; left: 3px; }
   .file-label { right: 3px; bottom: 2px; }
-  .target:has(.piece)::after { border-width: 3px; }
+  .target:has(.chess-piece-icon)::after { border-width: 3px; }
   .board-controls { min-height: 46px; }
   .turn-indicator { gap: 5px; font-size: 10px; }
   .new-game-button { min-height: 32px; padding: 0 9px; font-size: 9px; }
