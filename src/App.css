@@ -639,6 +639,63 @@
   overflow-wrap: anywhere;
 }
 
+.best-move {
+  color: var(--green);
+  font: 700 20px/1 var(--display);
+}
+
+.coach-panel.blunder-warning {
+  background: #fbf0eb;
+  border-color: #e8c1b2;
+}
+
+.coach-panel.blunder-warning .coach-icon {
+  color: #a9422c;
+  background: #f3d9ce;
+}
+
+.review-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid rgb(105 112 102 / 16%);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.setting-row > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.setting-row strong {
+  color: #49564d;
+  font-size: 9px;
+}
+
+.setting-row small {
+  color: #879087;
+  font-size: 8px;
+  line-height: 1.35;
+}
+
+.setting-row input {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
 .coach-panel { background: #f8f6ed; border-color: #ece9dc; }
 
 .coach-heading {

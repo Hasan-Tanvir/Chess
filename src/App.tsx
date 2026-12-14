@@ -21,6 +21,8 @@ type StoredWorkspace = {
   currentGameId: string
   completedGames: number
   studiedOpenings: string[]
+  blunderWarnings: boolean
+  showMoveTypes: boolean
 }
 
 const levels: { id: Level; label: string; skill: number; depth: number }[] = [
@@ -81,6 +83,8 @@ function loadWorkspace() {
     currentLevel: 'beginner' as Level,
     completedGames: 0,
     studiedOpenings: [] as string[],
+    blunderWarnings: true,
+    showMoveTypes: true,
   }
   try {
     const raw = localStorage.getItem(SAVE_KEY)
@@ -97,6 +101,8 @@ function loadWorkspace() {
       currentLevel: currentGame?.level ?? 'beginner' as Level,
       completedGames: Number.isInteger(stored.completedGames) ? Math.max(0, stored.completedGames as number) : 0,
       studiedOpenings: Array.isArray(stored.studiedOpenings) ? stored.studiedOpenings.filter((id): id is string => typeof id === 'string') : [],
+      blunderWarnings: typeof stored.blunderWarnings === 'boolean' ? stored.blunderWarnings : true,
+      showMoveTypes: typeof stored.showMoveTypes === 'boolean' ? stored.showMoveTypes : true,
     }
   } catch {
     return emptyWorkspace
@@ -134,12 +140,17 @@ function App() {
   const [legalTargets, setLegalTargets] = useState<Square[]>([])
   const [lastMove, setLastMove] = useState<[Square, Square] | null>(null)
   const [feedback, setFeedback] = useState('Make a move to begin your lesson.')
+  const [blunderWarnings, setBlunderWarnings] = useState(initialWorkspace.blunderWarnings)
+  const [showMoveTypes, setShowMoveTypes] = useState(initialWorkspace.showMoveTypes)
+  const [blunderWarning, setBlunderWarning] = useState(false)
   const [completedGames, setCompletedGames] = useState(initialWorkspace.completedGames)
   const [savedGames, setSavedGames] = useState(initialWorkspace.games)
   const [currentGameId, setCurrentGameId] = useState(initialWorkspace.currentGameId)
   const [studiedOpenings, setStudiedOpenings] = useState(initialWorkspace.studiedOpenings)
   const currentGameIdRef = useRef(initialWorkspace.currentGameId)
   const levelRef = useRef(initialWorkspace.currentLevel)
+  const blunderWarningsRef = useRef(initialWorkspace.blunderWarnings)
+  const showMoveTypesRef = useRef(initialWorkspace.showMoveTypes)
   const importInputRef = useRef<HTMLInputElement | null>(null)
   const [openingId, setOpeningId] = useState(openings[0].id)
   const [openingVariation, setOpeningVariation] = useState(false)
@@ -150,6 +161,9 @@ function App() {
   const currentLine = openingVariation ? currentOpening.variation : currentOpening.main
   const currentLevel = levels.find((item) => item.id === level) ?? levels[0]
   const totalSavedMoves = savedGames.reduce((total, game) => total + game.san.length, 0)
+  const bestLineMoves = bestLine === 'Waiting for position' ? [] : bestLine.split(' ').filter(Boolean)
+  const bestMove = bestLineMoves[0] ?? '--'
+  const bestContinuation = bestLineMoves.slice(1).join(' ') || (bestLineMoves.length ? 'No continuation available' : 'Waiting for engine analysis')
 
   function makeCurrentSave(levelOverride = levelRef.current): SavedGame {
     const game = gameRef.current
@@ -173,13 +187,21 @@ function App() {
   }, [level])
 
   useEffect(() => {
-    const workspace: StoredWorkspace = { version: 1, games: savedGames, currentGameId, completedGames, studiedOpenings }
+    blunderWarningsRef.current = blunderWarnings
+  }, [blunderWarnings])
+
+  useEffect(() => {
+    showMoveTypesRef.current = showMoveTypes
+  }, [showMoveTypes])
+
+  useEffect(() => {
+    const workspace: StoredWorkspace = { version: 1, games: savedGames, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes }
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(workspace))
     } catch {
       console.warn('Unable to persist Endgame saves in local storage.')
     }
-  }, [savedGames, currentGameId, completedGames, studiedOpenings])
+  }, [savedGames, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes])
 
   function startEngineSearch(search: { fen: string; skill: number; depth: number }) {
     const worker = workerRef.current
@@ -269,13 +291,17 @@ function App() {
     const after = evalRef.current
     moveStartEvalRef.current = null
     if (before === null || after === null) {
+      setBlunderWarning(false)
       setFeedback('Position analysed. Look for active pieces and king safety.')
       return
     }
     const change = after - before
     const grade = change > 0.6 ? 'Excellent move' : change > -0.15 ? 'Good move' : change > -0.8 ? 'Inaccuracy' : 'Blunder'
+    const warn = grade === 'Blunder' && blunderWarningsRef.current
+    setBlunderWarning(warn)
     const tip = change > -0.15 ? 'You kept the position healthy. Keep developing with tempo.' : 'Check for undefended pieces and forcing replies before committing.'
-    setFeedback(`${grade}. ${tip}`)
+    const prefix = warn ? 'Blunder warning. ' : showMoveTypesRef.current ? `${grade}. ` : ''
+    setFeedback(`${prefix}${tip}`)
   }
 
   function applyMove(from: Square, to: Square) {
@@ -286,6 +312,7 @@ function App() {
     if (!move) return
     gameRef.current = game
     if (game.isGameOver()) setCompletedGames((count) => count + 1)
+    setBlunderWarning(false)
     setFeedback('Move played. Stockfish is checking your idea...')
     setLastMove([move.from, move.to])
     setSelectedSquare(null)
@@ -327,6 +354,7 @@ function App() {
     setSelectedSquare(null)
     setLegalTargets([])
     setEvaluation(null)
+    setBlunderWarning(false)
     setFeedback('Make a move to begin your lesson.')
     setView('play')
   }
@@ -345,6 +373,7 @@ function App() {
     setMoves(game.history({ verbose: true }))
     setLevel(savedGame.level)
     setEvaluation(null)
+    setBlunderWarning(false)
     setLastMove(game.history({ verbose: true }).slice(-1).map((move) => [move.from, move.to] as [Square, Square])[0] ?? null)
     setSelectedSquare(null)
     setLegalTargets([])
@@ -355,7 +384,7 @@ function App() {
   function exportGames() {
     const snapshot = makeCurrentSave()
     const games = [snapshot, ...savedGames.filter((game) => game.id !== snapshot.id)].slice(0, 10)
-    const backup: StoredWorkspace = { version: 1, games, currentGameId, completedGames, studiedOpenings }
+    const backup: StoredWorkspace = { version: 1, games, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes }
     setSavedGames(games)
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
     const link = document.createElement('a')
@@ -385,6 +414,13 @@ function App() {
         setCurrentGameId(activeGame.id)
         setCompletedGames(Number.isInteger(imported.completedGames) ? Math.max(0, imported.completedGames as number) : 0)
         setStudiedOpenings(Array.isArray(imported.studiedOpenings) ? imported.studiedOpenings.filter((id): id is string => typeof id === 'string') : [])
+        const importBlunderWarnings = typeof imported.blunderWarnings === 'boolean' ? imported.blunderWarnings : true
+        const importShowMoveTypes = typeof imported.showMoveTypes === 'boolean' ? imported.showMoveTypes : true
+        blunderWarningsRef.current = importBlunderWarnings
+        showMoveTypesRef.current = importShowMoveTypes
+        setBlunderWarnings(importBlunderWarnings)
+        setShowMoveTypes(importShowMoveTypes)
+        setBlunderWarning(false)
         setLevel(activeGame.level)
         setFen(game.fen())
         setMoves(game.history({ verbose: true }))
@@ -461,7 +497,7 @@ function App() {
   }
 
   const scoreText = evaluation === null ? '--' : `${evaluation > 0 ? '+' : ''}${evaluation.toFixed(1)}`
-  const sideToMove = boardPosition.turn() === 'w' ? 'Your move' : 'Engine thinking'
+  const sideToMove = boardPosition.turn() === 'w' ? 'White to move · Your turn' : 'Black to move · Stockfish'
   const gameResult = boardPosition.isCheckmate()
     ? boardPosition.turn() === 'w' ? 'Checkmate. Engine wins.' : 'Checkmate. You win!'
     : boardPosition.isDraw() ? 'Draw game' : null
@@ -510,7 +546,7 @@ function App() {
             </aside>
 
             <section className="board-column">
-              {view === 'play' ? <div className="opponent-strip"><div className="opponent-avatar"><Crown size={17} /></div><div className="opponent-copy"><strong>Stockfish <span className="engine-badge">{currentLevel.label}</span></strong><span>{engineStatus}</span></div><div className="engine-pulse"><span /></div></div> : <div className="study-heading"><div><p className="eyebrow">{currentOpening.eco} · {currentOpening.style.toUpperCase()}</p><h2>{currentOpening.name}</h2></div><span className="study-step">{studyPly} <span>/ {currentLine.length}</span></span></div>}
+              {view === 'play' ? <div className="opponent-strip"><div className="opponent-avatar"><Crown size={17} /></div><div className="opponent-copy"><strong>Stockfish <span className="engine-badge">{currentLevel.label}</span></strong><span>{sideToMove}</span></div><div className="engine-pulse"><span /></div></div> : <div className="study-heading"><div><p className="eyebrow">{currentOpening.eco} · {currentOpening.style.toUpperCase()}</p><h2>{currentOpening.name}</h2></div><span className="study-step">{studyPly} <span>/ {currentLine.length}</span></span></div>}
               <div className="board-frame"><div className="eval-rail" aria-label="Position evaluation"><div className="eval-fill" style={{ height: `${evaluation === null ? 50 : Math.max(8, Math.min(92, 50 + evaluation * 12))}%` }} /><span className="eval-label">{scoreText}</span></div><div className="chessboard cg-wrap" role="grid" aria-label="Chess board">{boardPosition.board().flatMap((row, rowIndex) => row.map((piece, fileIndex) => {
                 const square = `${'abcdefgh'[fileIndex]}${8 - rowIndex}` as Square
                 const light = (rowIndex + fileIndex) % 2 === 0
@@ -524,8 +560,8 @@ function App() {
 
             <aside className="right-rail">
               {view === 'play' ? <>
-                <section className="analysis-panel"><div className="panel-heading"><div><p className="eyebrow">LIVE ANALYSIS</p><h2>Position insight</h2></div><span className="analysis-dot" /></div><div className="eval-summary"><span className="eval-number">{scoreText}</span><span className="eval-caption">evaluation<br />for White</span></div><div className="analysis-status"><span className="status-dot" />{engineStatus}</div><div className="best-line"><span className="best-line-label">BEST LINE</span><span>{bestLine}</span></div></section>
-                <section className="coach-panel"><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">COACH'S NOTE</p><h3>Move review</h3></div></div><p className="coach-message">{feedback}</p></section>
+                <section className="analysis-panel"><div className="panel-heading"><div><p className="eyebrow">LIVE ANALYSIS</p><h2>Position insight</h2></div><span className="analysis-dot" /></div><div className="eval-summary"><span className="eval-number">{scoreText}</span><span className="eval-caption">evaluation<br />for White</span></div><div className="analysis-status"><span className="status-dot" />{engineStatus}</div><div className="best-line"><span className="best-line-label">BEST MOVE</span><strong className="best-move">{bestMove}</strong><span className="best-line-label">CONTINUATION</span><span>{bestContinuation}</span></div></section>
+                <section className={`coach-panel${blunderWarning ? ' blunder-warning' : ''}`}><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">COACH'S NOTE</p><h3>Move review</h3></div></div><p className="coach-message">{feedback}</p><div className="review-options"><label className="setting-row"><span><strong>Blunder alerts</strong><small>Warn on major evaluation drops</small></span><input type="checkbox" checked={blunderWarnings} onChange={(event) => { blunderWarningsRef.current = event.currentTarget.checked; setBlunderWarnings(event.currentTarget.checked) }} /></label><label className="setting-row"><span><strong>Show move labels</strong><small>Hide move type feedback when off</small></span><input type="checkbox" checked={showMoveTypes} onChange={(event) => { showMoveTypesRef.current = event.currentTarget.checked; setShowMoveTypes(event.currentTarget.checked) }} /></label></div></section>
                 <section className="moves-panel"><div className="moves-heading"><h3>Move history</h3><span>{moves.length ? `${Math.ceil(moves.length / 2)} turns` : 'New game'}</span></div><div className="move-list">{moves.length ? Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => <div className="move-row" key={index}><span className="move-number">{index + 1}.</span><span>{moves[index * 2]?.san}</span><span>{moves[index * 2 + 1]?.san ?? ''}</span></div>) : <p className="empty-moves">Your moves will appear here.</p>}</div></section>
               </> : <>
                 <section className="analysis-panel opening-detail"><div className="panel-heading"><div><p className="eyebrow">THE IDEA</p><h2>{currentOpening.name}</h2></div><BookOpen size={18} className="detail-icon" /></div><p className="opening-description">{currentOpening.description}</p><div className="variation-switch" role="group" aria-label="Opening line"><button className={!openingVariation ? 'variation-active' : ''} onClick={() => chooseVariation(false)}>Main line</button><button className={openingVariation ? 'variation-active' : ''} onClick={() => chooseVariation(true)}>Variation</button></div><p className="variation-name">{openingVariation ? currentOpening.variationName : 'Classical development'}</p><div className="san-line">{currentLine.map((san, index) => <span className={index === studyPly - 1 ? 'san-current' : ''} key={`${san}-${index}`}>{index % 2 === 0 && <small>{Math.floor(index / 2) + 1}.</small>}{san}</span>)}</div><button className="train-button" onClick={trainOpening}><Swords size={16} /> Practice this line</button></section>
