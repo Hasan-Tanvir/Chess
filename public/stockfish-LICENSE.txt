@@ -1,0 +1,11 @@
+Stockfish.js v19.0.2
+
+The Stockfish engine distributed with this app is licensed under the GNU General Public License, version 3 (GPL-3.0).
+
+Full license text:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Corresponding source code:
+https://github.com/nmrugg/stockfish.js
+
+The engine is provided without warranty. See the full license text for the complete terms.

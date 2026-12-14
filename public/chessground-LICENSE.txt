@@ -1,0 +1,9 @@
+Chessground Cburnett chess-piece artwork
+
+The embedded chess piece artwork and stylesheet are from Chessground 9.2.1, licensed under GPL-3.0.
+
+Full license text:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Source code and artwork:
+https://github.com/lichess-org/chessground

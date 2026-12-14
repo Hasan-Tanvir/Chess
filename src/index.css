@@ -1,0 +1,24 @@
+:root {
+  --ink: #1d2b23;
+  --green: #245c42;
+  --orange: #d96f43;
+  --line: #e1e7e0;
+  --paper: #f3f5f1;
+  --body: 'DM Sans', 'Segoe UI', sans-serif;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --mono: 'DM Mono', Consolas, monospace;
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+}
+
+* { box-sizing: border-box; }
+body { min-width: 320px; min-height: 100vh; margin: 0; }
+button { font: inherit; }
+button:focus-visible { outline: 2px solid #df754c; outline-offset: 2px; }
+#root { min-height: 100vh; }
