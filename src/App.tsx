@@ -4,9 +4,10 @@ import { Activity, ArrowLeft, ArrowRight, Bookmark, BookOpen, ChevronDown, Circl
 import './assets/chessground-cburnett.css'
 import './App.css'
 
-type View = 'play' | 'openings' | 'progress' | 'saved'
+type View = 'play' | 'openings' | 'gambits' | 'progress' | 'saved'
 type Level = 'beginner' | 'club' | 'advanced'
 type Theme = 'light' | 'dark'
+type PlayerSide = 'w' | 'b'
 type MoveGrade = 'Best' | 'Excellent' | 'Good' | 'Inaccuracy' | 'Mistake' | 'Blunder'
 type SavedGame = {
   id: string
@@ -40,6 +41,33 @@ const openings = [
   { id: 'italian', name: 'Italian Game', eco: 'C50', style: 'Open game', description: 'A natural way to develop quickly and build pressure on f7.', main: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'], variation: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6'], variationName: 'Two Knights Defense' },
   { id: 'sicilian', name: 'Sicilian Defense', eco: 'B20', style: 'Counterattack', description: 'Fight for the center from the flank and create asymmetric play.', main: ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6'], variation: ['e4', 'c5', 'Nf3', 'Nc6', 'd4', 'cxd4', 'Nxd4', 'e5'], variationName: 'Sveshnikov idea' },
   { id: 'queens-gambit', name: "Queen's Gambit", eco: 'D06', style: 'Strategic', description: 'Offer a pawn to seize space and shape the center.', main: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7'], variation: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3', 'c5'], variationName: 'Semi-Tarrasch setup' },
+]
+
+type Gambit = {
+  id: string
+  name: string
+  eco: string
+  side: PlayerSide
+  style: string
+  line: string[]
+  idea: string
+  acceptance: string
+}
+
+const gambits: Gambit[] = [
+  { id: 'kings-gambit', name: "King's Gambit", eco: 'C30', side: 'w', style: 'Attack', line: ['e4', 'e5', 'f4', 'exf4', 'Nf3', 'g5', 'h4'], idea: 'Sacrifice the f-pawn to open lines against the king.', acceptance: 'When Black accepts, use rapid development and attack chances rather than recovering material.' },
+  { id: 'queens-gambit', name: "Queen's Gambit", eco: 'D06', side: 'w', style: 'Positional', line: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3'], idea: 'Offer the c-pawn to gain central space and active development.', acceptance: 'The pawn is temporary. Accept only if you can complete development and hold the center.' },
+  { id: 'evans-gambit', name: 'Evans Gambit', eco: 'C51', side: 'w', style: 'Open attack', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'b4', 'Bxb4', 'c3'], idea: 'Sacrifice b4 to accelerate development and attack f7.', acceptance: 'Castle quickly and use open diagonals; do not delay the initiative for the extra pawn.' },
+  { id: 'smith-morra', name: 'Smith-Morra Gambit', eco: 'B20', side: 'w', style: 'Counterattack', line: ['e4', 'c5', 'd4', 'cxd4', 'c3', 'dxc3', 'Nxc3'], idea: 'Trade a central pawn for open lines and a lead in development.', acceptance: 'Keep development active and avoid exchanges that help Black simplify.' },
+  { id: 'danish-gambit', name: 'Danish Gambit', eco: 'C21', side: 'w', style: 'Sacrificial', line: ['e4', 'e5', 'd4', 'exd4', 'c3', 'dxc3', 'Bc4', 'cxb2', 'Bxb2'], idea: 'Use two sacrificed pawns to unleash the bishops and queen.', acceptance: 'The attack is more important than pawns. Open lines before Black can consolidate.' },
+  { id: 'gorin-gambit', name: 'Goring Gambit', eco: 'C44', side: 'w', style: 'Dynamic', line: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'c3'], idea: 'Offer a pawn in the center for fast development and open lines.', acceptance: 'Develop the knight and bishop quickly; central activity is the compensation.' },
+  { id: 'blackmar-diemer', name: 'Blackmar-Diemer Gambit', eco: 'D00', side: 'w', style: 'Fast attack', line: ['d4', 'd5', 'e4', 'dxe4', 'Nc3', 'Nf6', 'f3'], idea: 'Sacrifice an early pawn to create an open e-file and active pieces.', acceptance: 'Push f3 to regain the pawn or open a route for the bishops and rook.' },
+  { id: 'staunton-gambit', name: 'Staunton Gambit', eco: 'A82', side: 'w', style: 'Direct', line: ['d4', 'f5', 'e4', 'fxe4', 'Nc3', 'Nf6', 'Bg5'], idea: 'Challenge Black on the kingside and open the e-file.', acceptance: 'Gain a lead in development and prevent Black from repairing the central structure.' },
+  { id: 'englund-gambit', name: 'Englund Gambit', eco: 'A40', side: 'b', style: 'Trapping', line: ['d4', 'e5', 'dxe5', 'Nc6', 'Nf3', 'Qe7', 'Bf4', 'Nb4'], idea: 'Challenge d4 immediately and aim for quick queenside activity.', acceptance: 'Accept development challenges calmly: recapture, attack loose pieces, and stay alert to tactical drops.' },
+  { id: 'budapest-gambit', name: 'Budapest Gambit', eco: 'A51', side: 'b', style: 'Counterattack', line: ['d4', 'Nf6', 'c4', 'e5', 'dxe5', 'Ng4', 'Bf4', 'Nc6', 'Nf3'], idea: 'Offer a pawn to activate the king knight and create tactical play.', acceptance: 'Keep the initiative with ...Nc6 and ...Nb4 ideas; do not trade all attacking pieces.' },
+  { id: 'benko-gambit', name: 'Benko (Volga) Gambit', eco: 'A57', side: 'b', style: 'Structural', line: ['d4', 'Nf6', 'c4', 'c5', 'd5', 'b5', 'cxb5', 'a6', 'bxa6'], idea: 'Give a flank pawn for open a/b-files and lasting pressure.', acceptance: 'Let the queenside pawns and rooks work. Returning the pawn is fine if the initiative disappears.' },
+  { id: 'albin-countergambit', name: 'Albin Counter-Gambit', eco: 'D08', side: 'b', style: 'Counterattack', line: ['d4', 'd5', 'c4', 'e5', 'dxe5', 'd4', 'Nf3', 'Nc6'], idea: 'Counter the Queen pawn by offering the d-pawn and central activity.', acceptance: 'Use ...d4 to gain the bishop pair and fast development instead of protecting every pawn.' },
+  { id: 'from-gambit', name: 'From Gambit', eco: 'A02', side: 'b', style: 'Kingside attack', line: ['f4', 'e5', 'dxe5', 'd6', 'exd6', 'Bxd6', 'Nf3', 'g5'], idea: 'Confront the Bird Opening and open the dark squares.', acceptance: 'Attack the kingside only with development first; avoid overextending before castling.' },
 ]
 
 const SAVE_KEY = 'endgame.workspace.v1'
@@ -80,6 +108,23 @@ function restoreGame(savedGame: SavedGame) {
   if (savedGame.pgn) game.loadPgn(savedGame.pgn)
   else game.load(savedGame.fen)
   return game
+}
+
+function createSafeChess(fen?: string) {
+  try {
+    return fen ? new Chess(fen) : new Chess()
+  } catch {
+    return new Chess()
+  }
+}
+
+function gambitNameFromHistory(history: string[]) {
+  if (history.length < 3) return null
+  const normalized = history.join(' ')
+  const matches = gambits
+    .filter((gambit) => normalized === gambit.line.slice(0, history.length).join(' '))
+    .sort((a, b) => b.line.length - a.line.length)
+  return matches[0] ?? null
 }
 
 function loadWorkspace() {
@@ -124,11 +169,19 @@ function loadWorkspace() {
 }
 
 function formatPrincipalVariation(fen: string, line: string) {
-  const game = new Chess(fen)
-  return line.split(' ').slice(0, 5).map((uciMove) => {
-    const move = game.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] ?? 'q' })
-    return move?.san ?? uciMove
-  }).join(' ')
+  const game = createSafeChess(fen)
+  const formatted: string[] = []
+  for (const uciMove of line.split(' ').slice(0, 5)) {
+    if (!/^([a-h][1-8]){2}[qrbn]?$/i.test(uciMove)) break
+    try {
+      const move = game.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] ?? 'q' })
+      if (!move) break
+      formatted.push(move.san)
+    } catch {
+      break
+    }
+  }
+  return formatted.join(' ')
 }
 
 function App() {
@@ -176,9 +229,16 @@ function App() {
   const [openingId, setOpeningId] = useState(openings[0].id)
   const [openingVariation, setOpeningVariation] = useState(false)
   const [studyPly, setStudyPly] = useState(0)
+  const [gambitId, setGambitId] = useState(gambits[0].id)
+  const [gambitPractice, setGambitPractice] = useState(false)
+  const [playerSide, setPlayerSide] = useState<PlayerSide>('w')
+  const playerSideRef = useRef<PlayerSide>('w')
+  const gambitIdRef = useRef(gambits[0].id)
+  const gambitPracticeRef = useRef(false)
 
   const currentOpening = openings.find((opening) => opening.id === openingId) ?? openings[0]
-  const boardPosition = new Chess(fen)
+  const currentGambit = gambits.find((gambit) => gambit.id === gambitId) ?? gambits[0]
+  const boardPosition = createSafeChess(fen)
   const currentLine = openingVariation ? currentOpening.variation : currentOpening.main
   const currentLevel = levels.find((item) => item.id === level) ?? levels[0]
   const totalSavedMoves = savedGames.reduce((total, game) => total + game.san.length, 0)
@@ -217,6 +277,18 @@ function App() {
   useEffect(() => {
     showMoveTypesRef.current = showMoveTypes
   }, [showMoveTypes])
+
+  useEffect(() => {
+    playerSideRef.current = playerSide
+  }, [playerSide])
+
+  useEffect(() => {
+    gambitIdRef.current = gambitId
+  }, [gambitId])
+
+  useEffect(() => {
+    gambitPracticeRef.current = gambitPractice
+  }, [gambitPractice])
 
   useEffect(() => {
     const workspace: StoredWorkspace = { version: 1, games: savedGames, currentGameId, completedGames, studiedOpenings, blunderWarnings, showMoveTypes, theme }
@@ -278,10 +350,31 @@ function App() {
         }
         setEngineStatus('Engine ready')
         if (!searchFen || gameRef.current.fen() !== searchFen || viewRef.current !== 'play') return
-        if (searchFen.split(' ')[1] !== 'b') return
-        const uciMove = line.split(' ')[1]
-        if (!uciMove || uciMove === '(none)') return
-        const move = gameRef.current.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] ?? 'q' })
+        if (gameRef.current.turn() !== (playerSideRef.current === 'w' ? 'b' : 'w')) return
+        let move = null
+        if (gambitPracticeRef.current) {
+          const gambit = gambits.find((item) => item.id === gambitIdRef.current)
+          const history = gameRef.current.history()
+          if (gambit && history.length < gambit.line.length) {
+            const prefixMatches = history.join(' ') === gambit.line.slice(0, history.length).join(' ')
+            if (prefixMatches) {
+              try {
+                move = gameRef.current.move(gambit.line[history.length])
+              } catch {
+                move = null
+              }
+            }
+          }
+        }
+        if (!move) {
+          const uciMove = line.split(' ')[1]
+          if (!uciMove || uciMove === '(none)') return
+          try {
+            move = gameRef.current.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] ?? 'q' })
+          } catch {
+            move = null
+          }
+        }
         if (!move) return
         gradeLastMove()
         setBestLine('Waiting for position')
@@ -291,6 +384,8 @@ function App() {
         setLastMove([move.from, move.to])
         saveCurrentGame(undefined, false)
         setEngineStatus('Engine ready')
+        const detectedGambit = gambitNameFromHistory(gameRef.current.history())
+        if (detectedGambit) setFeedback(`${detectedGambit.name} position reached. ${detectedGambit.idea}`)
         if (gameRef.current.isGameOver()) setCompletedGames((count) => count + 1)
       }
     }
@@ -304,7 +399,7 @@ function App() {
   useEffect(() => {
     if (!engineReady || !workerRef.current) return
     const worker = workerRef.current
-    const search = { fen: new Chess(fen).fen(), skill: currentLevel.skill, depth: currentLevel.depth }
+    const search = { fen: createSafeChess(fen).fen(), skill: currentLevel.skill, depth: currentLevel.depth }
     if (searchBusyRef.current) {
       queuedSearchRef.current = search
       if (!stopRequestedRef.current) {
@@ -344,8 +439,8 @@ function App() {
   }
 
   function applyMove(from: Square, to: Square) {
-    const game = new Chess(fen)
-    if (game.turn() !== 'w' || game.isGameOver()) return
+    const game = createSafeChess(fen)
+    if (game.turn() !== playerSideRef.current || game.isGameOver()) return
     moveStartEvalRef.current = evalRef.current
     const move = game.move({ from, to, promotion: 'q' })
     if (!move) return
@@ -364,11 +459,26 @@ function App() {
     setFen(game.fen())
     setMoves(game.history({ verbose: true }))
     saveCurrentGame(undefined, false)
+    if (gambitPracticeRef.current) {
+      const gambit = gambits.find((item) => item.id === gambitIdRef.current)
+      if (gambit) {
+        const history = game.history()
+        const expected = gambit.line[history.length - 1]
+        if (move.san !== expected) {
+          setFeedback(`You left the ${gambit.name} line. ${gambit.acceptance}`)
+        } else {
+          setFeedback(`Correct: ${gambit.name}. ${gambit.idea}`)
+        }
+      }
+    } else {
+      const detectedGambit = gambitNameFromHistory(game.history())
+      if (detectedGambit) setFeedback(`${detectedGambit.name} identified. ${detectedGambit.idea}`)
+    }
   }
 
   function handleSquareClick(square: Square) {
-    const game = new Chess(fen)
-    if (view !== 'play' || game.turn() !== 'w' || game.isGameOver()) return
+    const game = createSafeChess(fen)
+    if (view !== 'play' || game.turn() !== playerSideRef.current || game.isGameOver()) return
     if (selectedSquare && legalTargets.includes(square)) {
       applyMove(selectedSquare, square)
       return
@@ -405,6 +515,8 @@ function App() {
     setMoveGrade(null)
     moveWasBestRef.current = false
     setFeedback('Make a move to begin your lesson.')
+    setGambitPractice(false)
+    gambitPracticeRef.current = false
     setView('play')
   }
 
@@ -514,12 +626,44 @@ function App() {
     setFeedback('Take another look at that position.')
   }
 
+  function startGambitPractice(gambit: Gambit, side: PlayerSide) {
+    const engineSide: PlayerSide = side === 'w' ? 'b' : 'w'
+    let practiceGambit = gambit
+    if (practiceGambit.side !== engineSide) {
+      practiceGambit = gambits.find((item) => item.side === engineSide) ?? gambit
+    }
+    const game = new Chess()
+    gameRef.current = game
+    setCurrentGameId(createGameId())
+    setGambitId(practiceGambit.id)
+    gambitIdRef.current = practiceGambit.id
+    setPlayerSide(side)
+    playerSideRef.current = side
+    setGambitPractice(true)
+    gambitPracticeRef.current = true
+    setFen(game.fen())
+    setMoves([])
+    setLastMove(null)
+    setEvaluation(null)
+    setBlunderWarning(false)
+    reviewedMoveRef.current = ''
+    moveGradeRef.current = null
+    setReviewedMove('')
+    setMoveGrade(null)
+    setView('play')
+    setFeedback(`Gambit practice: ${practiceGambit.name}. You play ${side === 'w' ? 'White' : 'Black'}; the engine will play the opposite side.`)
+  }
+
   function setOpening(id: string) {
     const game = new Chess()
     gameRef.current = game
     setOpeningId(id)
     setOpeningVariation(false)
     setStudyPly(0)
+    setGambitPractice(false)
+    gambitPracticeRef.current = false
+    setPlayerSide('w')
+    playerSideRef.current = 'w'
     setFen(game.fen())
     setMoves([])
     setLastMove(null)
@@ -553,6 +697,10 @@ function App() {
     setCurrentGameId(createGameId())
     for (const san of currentLine) game.move(san)
     gameRef.current = game
+    setGambitPractice(false)
+    gambitPracticeRef.current = false
+    setPlayerSide('w')
+    playerSideRef.current = 'w'
     reviewedMoveRef.current = ''
     moveGradeRef.current = null
     moveWasBestRef.current = false
@@ -569,7 +717,9 @@ function App() {
   }
 
   const scoreText = evaluation === null ? '--' : `${evaluation > 0 ? '+' : ''}${evaluation.toFixed(1)}`
-  const sideToMove = boardPosition.turn() === 'w' ? 'White to move · Your turn' : 'Black to move · Stockfish'
+  const sideToMove = boardPosition.turn() === 'w'
+    ? playerSide === 'w' ? 'White to move · Your turn' : 'White to move · Stockfish'
+    : playerSide === 'b' ? 'Black to move · Your turn' : 'Black to move · Stockfish'
   const mobileMoveType = showMoveTypes ? moveGrade ?? (reviewedMove ? 'Review pending' : 'No move yet') : 'Move type hidden'
   const gameResult = boardPosition.isCheckmate()
     ? boardPosition.turn() === 'w' ? 'Checkmate. Engine wins.' : 'Checkmate. You win!'
@@ -580,8 +730,9 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#home" onClick={(event) => event.preventDefault()} aria-label="Endgame home"><span className="brand-mark"><Crown size={18} strokeWidth={2.2} /></span><span>ENDGAME<span className="brand-period">.</span></span></a>
         <nav className="main-nav" aria-label="Main navigation">
-          <button className={view === 'play' ? 'nav-item active' : 'nav-item'} onClick={() => setView('play')}><Swords size={16} /> Play</button>
+          <button className={view === 'play' ? 'nav-item active' : 'nav-item'} onClick={() => { setGambitPractice(false); gambitPracticeRef.current = false; setPlayerSide('w'); playerSideRef.current = 'w'; setView('play') }}><Swords size={16} /> Play</button>
           <button className={view === 'openings' ? 'nav-item active' : 'nav-item'} onClick={() => setView('openings')}><BookOpen size={16} /> Openings</button>
+          <button className={view === 'gambits' ? 'nav-item active' : 'nav-item'} onClick={() => setView('gambits')}><Sparkles size={16} /> Gambits</button>
           <button className={view === 'saved' ? 'nav-item saved-nav active' : 'nav-item saved-nav'} aria-label="Saved games" title="Saved games" onClick={() => setView('saved')}><Bookmark size={16} /> Saved</button>
           <button className={view === 'progress' ? 'nav-item active' : 'nav-item'} onClick={() => setView('progress')}><Activity size={16} /> Progress</button>
         </nav>
@@ -589,7 +740,7 @@ function App() {
       </header>
 
       <main className="workspace">
-        <section className="page-heading"><div><p className="eyebrow">YOUR TRAINING ROOM <span className="eyebrow-line" /></p><h1>{view === 'play' ? 'Play & improve' : view === 'openings' ? 'Opening library' : view === 'saved' ? 'Saved games' : 'Your progress'}</h1><p className="page-subtitle">{view === 'play' ? 'Every move is a chance to learn something.' : view === 'openings' ? 'Build a repertoire, one idea at a time.' : view === 'saved' ? 'Pick up where you left off.' : 'Small, consistent gains make a stronger player.'}</p></div><button className="help-button" title="Training guide" aria-label="Training guide"><CircleHelp size={18} /></button></section>
+        <section className="page-heading"><div><p className="eyebrow">YOUR TRAINING ROOM <span className="eyebrow-line" /></p><h1>{view === 'play' ? 'Play & improve' : view === 'openings' ? 'Opening library' : view === 'gambits' ? 'Gambit training' : view === 'saved' ? 'Saved games' : 'Your progress'}</h1><p className="page-subtitle">{view === 'play' ? 'Every move is a chance to learn something.' : view === 'openings' ? 'Build a repertoire, one idea at a time.' : view === 'gambits' ? 'Learn tactical ideas, sacrifices, and practical responses.' : view === 'saved' ? 'Pick up where you left off.' : 'Small, consistent gains make a stronger player.'}</p></div><button className="help-button" title="Training guide" aria-label="Training guide"><CircleHelp size={18} /></button></section>
 
         {view === 'progress' ? (
           <section className="progress-view">
@@ -613,13 +764,15 @@ function App() {
                 <div className="rail-note"><span className="note-mark">i</span><span>Engine feedback arrives after every move. Take your time.</span></div>
               </> : <>
                 <div className="rail-heading"><div className="section-icon"><BookOpen size={17} /></div><div><h2>Opening guide</h2><p>Choose a line to explore</p></div></div>
-                <div className="opening-list">{openings.map((opening) => <button key={opening.id} className={opening.id === openingId ? 'opening-choice chosen' : 'opening-choice'} onClick={() => setOpening(opening.id)}><span><strong>{opening.name}</strong><small>{opening.style}</small></span><span className="eco-badge">{opening.eco}</span></button>)}</div>
+                {view === 'gambits'
+                  ? <div className="opening-list gambit-list">{gambits.map((gambit) => <button key={gambit.id} className={gambit.id === gambitId ? 'opening-choice chosen' : 'opening-choice'} onClick={() => setGambitId(gambit.id)}><span><strong>{gambit.name}</strong><small>{gambit.style} · {gambit.side === 'w' ? 'White' : 'Black'}</small></span><span className="eco-badge">{gambit.eco}</span></button>)}</div>
+                  : <div className="opening-list">{openings.map((opening) => <button key={opening.id} className={opening.id === openingId ? 'opening-choice chosen' : 'opening-choice'} onClick={() => setOpening(opening.id)}><span><strong>{opening.name}</strong><small>{opening.style}</small></span><span className="eco-badge">{opening.eco}</span></button>)}</div>}
                 <div className="rail-note"><span className="note-mark">i</span><span>Follow the line on the board, then try it in a game.</span></div>
               </>}
             </aside>
 
             <section className="board-column">
-              {view === 'play' ? <div className="opponent-strip"><div className="opponent-avatar"><Crown size={17} /></div><div className="opponent-copy"><strong>Stockfish <span className="engine-badge">{currentLevel.label}</span></strong><span>{sideToMove}</span></div><div className="engine-pulse"><span /></div></div> : <div className="study-heading"><div><p className="eyebrow">{currentOpening.eco} · {currentOpening.style.toUpperCase()}</p><h2>{currentOpening.name}</h2></div><span className="study-step">{studyPly} <span>/ {currentLine.length}</span></span></div>}
+              {view === 'play' ? <div className="opponent-strip"><div className="opponent-avatar"><Crown size={17} /></div><div className="opponent-copy"><strong>{gambitPractice ? 'Gambit opponent' : 'Stockfish'} <span className="engine-badge">{gambitPractice ? (playerSide === 'w' ? 'Play Black' : 'Play White') : currentLevel.label}</span></strong><span>{gambitPractice ? `${currentGambit.name} · ${sideToMove}` : sideToMove}</span></div><div className="engine-pulse"><span /></div></div> : <div className="study-heading"><div><p className="eyebrow">{view === 'gambits' ? `${currentGambit.eco} · ${currentGambit.style.toUpperCase()}` : `${currentOpening.eco} · ${currentOpening.style.toUpperCase()}`}</p><h2>{view === 'gambits' ? currentGambit.name : currentOpening.name}</h2></div>{view === 'gambits' ? <span className="study-step">Gambit</span> : <span className="study-step">{studyPly} <span>/ {currentLine.length}</span></span>}</div>}
               {view === 'play' && <div className={`mobile-move-summary${blunderWarning ? ' has-warning' : ''}`}><div className="mobile-summary-cell"><span>ENGINE BEST</span><strong>{bestMove}</strong><small>{bestMovePosition}</small></div><div className="mobile-summary-cell"><span>YOUR LAST MOVE</span><strong>{reviewedMove || '--'}</strong><small>{mobileMoveType}</small></div>{blunderWarning && <p className="mobile-blunder-notice">Blunder warning · review this move</p>}</div>}
               <div className="board-frame"><div className="eval-rail" aria-label="Position evaluation"><div className="eval-fill" style={{ height: `${evaluation === null ? 50 : Math.max(8, Math.min(92, 50 + evaluation * 12))}%` }} /><span className="eval-label">{scoreText}</span></div><div className="chessboard cg-wrap" role="grid" aria-label="Chess board">{boardPosition.board().flatMap((row, rowIndex) => row.map((piece, fileIndex) => {
                 const square = `${'abcdefgh'[fileIndex]}${8 - rowIndex}` as Square
@@ -629,7 +782,7 @@ function App() {
                 const isSelected = selectedSquare === square
                 return <button key={square} role="gridcell" aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`} className={`square ${light ? 'light' : 'dark'}${isLast ? ' last-move' : ''}${isSelected ? ' selected' : ''}${isTarget ? ' target' : ''}`} onClick={() => handleSquareClick(square)}>{piece && <span className={`chess-piece-icon ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}`} aria-hidden="true" />}{fileIndex === 0 && <span className="rank-label">{8 - rowIndex}</span>}{rowIndex === 7 && <span className="file-label">{'abcdefgh'[fileIndex]}</span>}</button>
               }))}</div></div>
-              <div className="board-controls"><div className="turn-indicator"><span className={boardPosition.turn() === 'w' ? 'turn-piece white-turn' : 'turn-piece black-turn'}>{boardPosition.turn() === 'w' ? '♙' : '♟'}</span><span>{gameResult ?? sideToMove}</span>{boardPosition.isCheck() && <span className="check-tag">CHECK</span>}</div>{view === 'play' ? <div className="control-actions"><button className="icon-button" onClick={undoMove} title="Undo last turn" aria-label="Undo last turn"><Undo2 size={17} /></button><button className="new-game-button" onClick={resetGame}><RotateCcw size={15} /> New game</button></div> : <div className="study-controls"><button className="icon-button" onClick={() => showStudyPosition(Math.max(0, studyPly - 1))} title="Previous move" aria-label="Previous move"><ArrowLeft size={17} /></button><button className="icon-button" onClick={() => showStudyPosition(Math.min(currentLine.length, studyPly + 1))} title="Next move" aria-label="Next move"><ArrowRight size={17} /></button></div>}</div>
+              <div className="board-controls"><div className="turn-indicator"><span className={boardPosition.turn() === 'w' ? 'turn-piece white-turn' : 'turn-piece black-turn'}>{boardPosition.turn() === 'w' ? '♙' : '♟'}</span><span>{gameResult ?? sideToMove}</span>{boardPosition.isCheck() && <span className="check-tag">CHECK</span>}</div>{view === 'play' ? <div className="control-actions"><button className="icon-button" onClick={undoMove} title="Undo last turn" aria-label="Undo last turn"><Undo2 size={17} /></button><button className="new-game-button" onClick={resetGame}><RotateCcw size={15} /> New game</button></div> : view === 'gambits' ? <div className="study-controls"><button className="new-game-button" onClick={() => startGambitPractice(currentGambit, 'w')}><Swords size={15} /> White practice</button><button className="new-game-button" onClick={() => startGambitPractice(currentGambit, 'b')}><Swords size={15} /> Black practice</button></div> : <div className="study-controls"><button className="icon-button" onClick={() => showStudyPosition(Math.max(0, studyPly - 1))} title="Previous move" aria-label="Previous move"><ArrowLeft size={17} /></button><button className="icon-button" onClick={() => showStudyPosition(Math.min(currentLine.length, studyPly + 1))} title="Next move" aria-label="Next move"><ArrowRight size={17} /></button></div>}</div>
             </section>
 
             <aside className="right-rail">
@@ -638,8 +791,15 @@ function App() {
                 <section className={`coach-panel${blunderWarning ? ' blunder-warning' : ''}`}><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">COACH'S NOTE</p><h3>Move review</h3></div></div><p className="coach-message">{feedback}</p><div className="review-options"><label className="setting-row"><span><strong>Blunder alerts</strong><small>Warn on major evaluation drops</small></span><input type="checkbox" checked={blunderWarnings} onChange={(event) => { blunderWarningsRef.current = event.currentTarget.checked; setBlunderWarnings(event.currentTarget.checked) }} /></label><label className="setting-row"><span><strong>Show move labels</strong><small>Hide move type feedback when off</small></span><input type="checkbox" checked={showMoveTypes} onChange={(event) => { showMoveTypesRef.current = event.currentTarget.checked; setShowMoveTypes(event.currentTarget.checked) }} /></label></div></section>
                 <section className="moves-panel"><div className="moves-heading"><h3>Move history</h3><span>{moves.length ? `${Math.ceil(moves.length / 2)} turns` : 'New game'}</span></div><div className="move-list">{moves.length ? Array.from({ length: Math.ceil(moves.length / 2) }, (_, index) => <div className="move-row" key={index}><span className="move-number">{index + 1}.</span><span>{moves[index * 2]?.san}</span><span>{moves[index * 2 + 1]?.san ?? ''}</span></div>) : <p className="empty-moves">Your moves will appear here.</p>}</div></section>
               </> : <>
-                <section className="analysis-panel opening-detail"><div className="panel-heading"><div><p className="eyebrow">THE IDEA</p><h2>{currentOpening.name}</h2></div><BookOpen size={18} className="detail-icon" /></div><p className="opening-description">{currentOpening.description}</p><div className="variation-switch" role="group" aria-label="Opening line"><button className={!openingVariation ? 'variation-active' : ''} onClick={() => chooseVariation(false)}>Main line</button><button className={openingVariation ? 'variation-active' : ''} onClick={() => chooseVariation(true)}>Variation</button></div><p className="variation-name">{openingVariation ? currentOpening.variationName : 'Classical development'}</p><div className="san-line">{currentLine.map((san, index) => <span className={index === studyPly - 1 ? 'san-current' : ''} key={`${san}-${index}`}>{index % 2 === 0 && <small>{Math.floor(index / 2) + 1}.</small>}{san}</span>)}</div><button className="train-button" onClick={trainOpening}><Swords size={16} /> Practice this line</button></section>
-                <section className="coach-panel"><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">REMEMBER</p><h3>One idea at a time</h3></div></div><p className="coach-message">{currentOpening.id === 'italian' ? 'Develop your kingside pieces and castle early. The bishop on c4 eyes the vulnerable f7 square.' : currentOpening.id === 'sicilian' ? 'Black challenges the center from the side. Look for active piece play rather than defending passively.' : 'The c-pawn offer is about central control, not a free pawn. Develop with purpose and keep the center flexible.'}</p></section>
+                {view === 'gambits'
+                  ? <>
+                    <section className="analysis-panel opening-detail gambit-detail"><div className="panel-heading"><div><p className="eyebrow">THE IDEA</p><h2>{currentGambit.name}</h2></div><Sparkles size={18} className="detail-icon" /></div><p className="opening-description">{currentGambit.idea}</p><p className="variation-name">Gambit side: {currentGambit.side === 'w' ? 'White' : 'Black'} · {currentGambit.eco}</p><div className="san-line">{currentGambit.line.map((san, index) => <span key={`${san}-${index}`}>{index % 2 === 0 && <small>{Math.floor(index / 2) + 1}.</small>}{san}</span>)}</div><div className="gambit-side-select" role="group" aria-label="Your side"><button className="variation-active" onClick={() => startGambitPractice(currentGambit, 'w')}>Practice as White</button><button className="variation-active" onClick={() => startGambitPractice(currentGambit, 'b')}>Practice as Black</button></div></section>
+                    <section className="coach-panel"><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">WHEN IT IS ACCEPTED</p><h3>Know the compensation</h3></div></div><p className="coach-message">{currentGambit.acceptance}</p></section>
+                  </>
+                  : <>
+                    <section className="analysis-panel opening-detail"><div className="panel-heading"><div><p className="eyebrow">THE IDEA</p><h2>{currentOpening.name}</h2></div><BookOpen size={18} className="detail-icon" /></div><p className="opening-description">{currentOpening.description}</p><div className="variation-switch" role="group" aria-label="Opening line"><button className={!openingVariation ? 'variation-active' : ''} onClick={() => chooseVariation(false)}>Main line</button><button className={openingVariation ? 'variation-active' : ''} onClick={() => chooseVariation(true)}>Variation</button></div><p className="variation-name">{openingVariation ? currentOpening.variationName : 'Classical development'}</p><div className="san-line">{currentLine.map((san, index) => <span className={index === studyPly - 1 ? 'san-current' : ''} key={`${san}-${index}`}>{index % 2 === 0 && <small>{Math.floor(index / 2) + 1}.</small>}{san}</span>)}</div><button className="train-button" onClick={trainOpening}><Swords size={16} /> Practice this line</button></section>
+                    <section className="coach-panel"><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">REMEMBER</p><h3>One idea at a time</h3></div></div><p className="coach-message">{currentOpening.id === 'italian' ? 'Develop your kingside pieces and castle early. The bishop on c4 eyes the vulnerable f7 square.' : currentOpening.id === 'sicilian' ? 'Black challenges the center from the side. Look for active piece play rather than defending passively.' : 'The c-pawn offer is about central control, not a free pawn. Develop with purpose and keep the center flexible.'}</p></section>
+                  </>}
               </>}
             </aside>
           </div>

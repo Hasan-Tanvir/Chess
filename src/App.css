@@ -900,6 +900,37 @@
 
 .train-button { width: 100%; margin-top: 13px; }
 
+.gambit-list {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.gambit-detail .opening-description {
+  min-height: 34px;
+}
+
+.gambit-side-select {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 13px;
+}
+
+.gambit-side-select button {
+  min-height: 36px;
+  color: #fff;
+  font: 700 9px/1 var(--body);
+  background: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.gambit-side-select button:hover {
+  background: #174735;
+}
+
 .progress-view {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(250px, 1fr);
