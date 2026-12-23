@@ -171,6 +171,18 @@ function gambitNameFromHistory(history: string[]) {
   return matches[0] ?? null
 }
 
+function findAdaptiveGambit(history: string[], nextSan?: string) {
+  return gambits
+    .filter((gambit) => {
+      if (history.length >= gambit.line.length) return false
+      for (let index = 0; index < history.length; index += 1) {
+        if (history[index] !== gambit.line[index]) return false
+      }
+      return !nextSan || gambit.line[history.length] === nextSan
+    })
+    .sort((a, b) => b.line.length - a.line.length)[0] ?? null
+}
+
 function loadWorkspace() {
   const emptyGame = new Chess()
   const emptyWorkspace = {
@@ -274,11 +286,11 @@ function App() {
   const [openingVariation, setOpeningVariation] = useState(false)
   const [studyPly, setStudyPly] = useState(0)
   const [gambitId, setGambitId] = useState(gambits[0].id)
-  const [gambitPractice, setGambitPractice] = useState(false)
+  const [gambitPractice, setGambitPractice] = useState(true)
   const [playerSide, setPlayerSide] = useState<PlayerSide>('w')
   const playerSideRef = useRef<PlayerSide>('w')
   const gambitIdRef = useRef(gambits[0].id)
-  const gambitPracticeRef = useRef(false)
+  const gambitPracticeRef = useRef(true)
 
   const currentOpening = openings.find((opening) => opening.id === openingId) ?? openings[0]
   const currentGambit = gambits.find((gambit) => gambit.id === gambitId) ?? gambits[0]
@@ -396,30 +408,26 @@ function App() {
         if (!searchFen || gameRef.current.fen() !== searchFen || viewRef.current !== 'play') return
         if (gameRef.current.turn() !== (playerSideRef.current === 'w' ? 'b' : 'w')) return
         let move = null
-        if (gambitPracticeRef.current) {
-          const gambit = gambits.find((item) => item.id === gambitIdRef.current)
-          const history = gameRef.current.history()
-          if (gambit && history.length < gambit.line.length) {
-            const prefixMatches = history.join(' ') === gambit.line.slice(0, history.length).join(' ')
-            if (prefixMatches) {
-              try {
-                move = gameRef.current.move(gambit.line[history.length])
-              } catch {
-                move = null
-              }
-            }
-          }
-        }
-        if (!move) {
-          const uciMove = line.split(' ')[1]
-          if (!uciMove || uciMove === '(none)') return
-          try {
-            move = gameRef.current.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] ?? 'q' })
-          } catch {
-            move = null
-          }
+        const uciMove = line.split(' ')[1]
+        if (!uciMove || uciMove === '(none)') return
+        const historyBeforeMove = gameRef.current.history()
+        try {
+          move = gameRef.current.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] ?? 'q' })
+        } catch {
+          move = null
         }
         if (!move) return
+        if (gambitPracticeRef.current) {
+          const adaptiveGambit = findAdaptiveGambit(historyBeforeMove, move.san)
+          if (adaptiveGambit) {
+            setGambitId(adaptiveGambit.id)
+            gambitIdRef.current = adaptiveGambit.id
+            setFeedback(`${adaptiveGambit.name}: ${adaptiveGambit.line.join(' ')}`)
+          } else {
+            const detectedGambit = gambitNameFromHistory(gameRef.current.history())
+            if (detectedGambit) setFeedback(`${detectedGambit.name}: ${detectedGambit.line.join(' ')}`)
+          }
+        }
         gradeLastMove()
         setBestLine('Waiting for position')
         setBestMoveUci('')
@@ -429,7 +437,7 @@ function App() {
         saveCurrentGame(undefined, false)
         setEngineStatus('Engine ready')
         const detectedGambit = gambitNameFromHistory(gameRef.current.history())
-        if (detectedGambit) setFeedback(`${detectedGambit.name} position reached. ${detectedGambit.idea}`)
+        if (detectedGambit) setFeedback(`${detectedGambit.name}: ${detectedGambit.line.join(' ')}. ${detectedGambit.idea}`)
         if (gameRef.current.isGameOver()) setCompletedGames((count) => count + 1)
       }
     }
@@ -504,19 +512,12 @@ function App() {
     setMoves(game.history({ verbose: true }))
     saveCurrentGame(undefined, false)
     if (gambitPracticeRef.current) {
-      const gambit = gambits.find((item) => item.id === gambitIdRef.current)
-      if (gambit) {
-        const history = game.history()
-        const expected = gambit.line[history.length - 1]
-        if (move.san !== expected) {
-          setFeedback(`You left the ${gambit.name} line. ${gambit.acceptance}`)
-        } else {
-          setFeedback(`Correct: ${gambit.name}. ${gambit.idea}`)
-        }
-      }
-    } else {
       const detectedGambit = gambitNameFromHistory(game.history())
-      if (detectedGambit) setFeedback(`${detectedGambit.name} identified. ${detectedGambit.idea}`)
+      if (detectedGambit) {
+        setGambitId(detectedGambit.id)
+        gambitIdRef.current = detectedGambit.id
+        setFeedback(`${detectedGambit.name}: ${detectedGambit.line.join(' ')}. ${detectedGambit.idea}`)
+      }
     }
   }
 
@@ -559,8 +560,8 @@ function App() {
     setMoveGrade(null)
     moveWasBestRef.current = false
     setFeedback('Make a move to begin your lesson.')
-    setGambitPractice(false)
-    gambitPracticeRef.current = false
+    setGambitPractice(true)
+    gambitPracticeRef.current = true
     setView('play')
   }
 
@@ -654,6 +655,10 @@ function App() {
   function undoMove() {
     const game = gameRef.current
     if (game.history().length === 0) return
+    if (workerRef.current && searchBusyRef.current) {
+      stopRequestedRef.current = true
+      workerRef.current.postMessage('stop')
+    }
     game.undo()
     while (game.history().length > 0 && game.turn() !== playerSideRef.current) {
       game.undo()
@@ -692,7 +697,7 @@ function App() {
     setReviewedMove('')
     setMoveGrade(null)
     setView('play')
-    setFeedback(`Gambit practice: ${gambit.name}. You play ${side === 'w' ? 'White' : 'Black'}; Stockfish plays ${side === 'w' ? 'Black' : 'White'} and follows the book line before continuing as a regular game.`)
+    setFeedback(`Adaptive gambit play: you play ${side === 'w' ? 'White' : 'Black'}; Stockfish plays normally and identifies gambits from the live position. Reference: ${gambit.name} — ${gambit.line.join(' ')}`)
   }
 
   function setOpening(id: string) {
@@ -701,8 +706,8 @@ function App() {
     setOpeningId(id)
     setOpeningVariation(false)
     setStudyPly(0)
-    setGambitPractice(false)
-    gambitPracticeRef.current = false
+    setGambitPractice(true)
+    gambitPracticeRef.current = true
     setPlayerSide('w')
     playerSideRef.current = 'w'
     setFen(game.fen())
@@ -738,8 +743,8 @@ function App() {
     setCurrentGameId(createGameId())
     for (const san of currentLine) game.move(san)
     gameRef.current = game
-    setGambitPractice(false)
-    gambitPracticeRef.current = false
+    setGambitPractice(true)
+    gambitPracticeRef.current = true
     setPlayerSide('w')
     playerSideRef.current = 'w'
     reviewedMoveRef.current = ''
@@ -771,7 +776,7 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#home" onClick={(event) => event.preventDefault()} aria-label="Endgame home"><span className="brand-mark"><Crown size={18} strokeWidth={2.2} /></span><span>ENDGAME<span className="brand-period">.</span></span></a>
         <nav className="main-nav" aria-label="Main navigation">
-          <button className={view === 'play' ? 'nav-item active' : 'nav-item'} onClick={() => { setGambitPractice(false); gambitPracticeRef.current = false; setPlayerSide('w'); playerSideRef.current = 'w'; setView('play') }}><Swords size={16} /> Play</button>
+          <button className={view === 'play' ? 'nav-item active' : 'nav-item'} onClick={() => { setGambitPractice(true); gambitPracticeRef.current = true; setPlayerSide('w'); playerSideRef.current = 'w'; setView('play') }}><Swords size={16} /> Play</button>
           <button className={view === 'openings' ? 'nav-item active' : 'nav-item'} onClick={() => setView('openings')}><BookOpen size={16} /> Openings</button>
           <button className={view === 'gambits' ? 'nav-item active' : 'nav-item'} onClick={() => setView('gambits')}><Sparkles size={16} /> Gambits</button>
           <button className={view === 'saved' ? 'nav-item saved-nav active' : 'nav-item saved-nav'} aria-label="Saved games" title="Saved games" onClick={() => setView('saved')}><Bookmark size={16} /> Saved</button>
@@ -823,7 +828,7 @@ function App() {
                 const isSelected = selectedSquare === square
                 return <button key={square} role="gridcell" aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`} className={`square ${light ? 'light' : 'dark'}${isLast ? ' last-move' : ''}${isSelected ? ' selected' : ''}${isTarget ? ' target' : ''}`} onClick={() => handleSquareClick(square)}>{piece && <span className={`chess-piece-icon ${piece.color === 'w' ? 'white' : 'black'} ${PIECE_NAMES[piece.type]}`} aria-hidden="true" />}{fileIndex === 0 && <span className="rank-label">{8 - rowIndex}</span>}{rowIndex === 7 && <span className="file-label">{'abcdefgh'[fileIndex]}</span>}</button>
               }))}</div></div>
-              <div className="board-controls"><div className="turn-indicator"><span className={boardPosition.turn() === 'w' ? 'turn-piece white-turn' : 'turn-piece black-turn'}>{boardPosition.turn() === 'w' ? '♙' : '♟'}</span><span>{gameResult ?? sideToMove}</span>{boardPosition.isCheck() && <span className="check-tag">CHECK</span>}</div>{view === 'play' ? <div className="control-actions"><button className="icon-button" onClick={undoMove} title="Undo last turn" aria-label="Undo last turn"><Undo2 size={17} /></button><button className="new-game-button" onClick={resetGame}><RotateCcw size={15} /> New game</button></div> : view === 'gambits' ? <div className="study-controls"><button className="new-game-button" onClick={() => startGambitPractice(currentGambit, 'w')}><Swords size={15} /> White practice</button><button className="new-game-button" onClick={() => startGambitPractice(currentGambit, 'b')}><Swords size={15} /> Black practice</button></div> : <div className="study-controls"><button className="icon-button" onClick={() => showStudyPosition(Math.max(0, studyPly - 1))} title="Previous move" aria-label="Previous move"><ArrowLeft size={17} /></button><button className="icon-button" onClick={() => showStudyPosition(Math.min(currentLine.length, studyPly + 1))} title="Next move" aria-label="Next move"><ArrowRight size={17} /></button></div>}</div>
+              <div className="board-controls"><div className="turn-indicator"><span className={boardPosition.turn() === 'w' ? 'turn-piece white-turn' : 'turn-piece black-turn'}>{boardPosition.turn() === 'w' ? '♙' : '♟'}</span><span>{gameResult ?? sideToMove}</span>{boardPosition.isCheck() && <span className="check-tag">CHECK</span>}</div>{view === 'play' ? <div className="control-actions"><button className="icon-button" onClick={undoMove} title="Undo multiple turns" aria-label="Undo one turn"><Undo2 size={17} /></button><button className="new-game-button" onClick={resetGame}><RotateCcw size={15} /> New game</button></div> : view === 'gambits' ? <div className="study-controls"><button className="new-game-button" onClick={() => startGambitPractice(currentGambit, 'w')}><Swords size={15} /> Play as White</button><button className="new-game-button" onClick={() => startGambitPractice(currentGambit, 'b')}><Swords size={15} /> Play as Black</button></div> : <div className="study-controls"><button className="icon-button" onClick={() => showStudyPosition(Math.max(0, studyPly - 1))} title="Previous move" aria-label="Previous move"><ArrowLeft size={17} /></button><button className="icon-button" onClick={() => showStudyPosition(Math.min(currentLine.length, studyPly + 1))} title="Next move" aria-label="Next move"><ArrowRight size={17} /></button></div>}</div>
             </section>
 
             <aside className="right-rail">
@@ -834,7 +839,7 @@ function App() {
               </> : <>
                 {view === 'gambits'
                   ? <>
-                    <section className="analysis-panel opening-detail gambit-detail"><div className="panel-heading"><div><p className="eyebrow">THE IDEA</p><h2>{currentGambit.name}</h2></div><Sparkles size={18} className="detail-icon" /></div><p className="opening-description">{currentGambit.idea}</p><p className="variation-name">Gambit side: {currentGambit.side === 'w' ? 'White' : 'Black'} · {currentGambit.eco}</p><div className="san-line">{currentGambit.line.map((san, index) => <span key={`${san}-${index}`}>{index % 2 === 0 && <small>{Math.floor(index / 2) + 1}.</small>}{san}</span>)}</div><div className="gambit-side-select" role="group" aria-label="Your side"><button className="variation-active" onClick={() => startGambitPractice(currentGambit, 'w')}>Practice as White</button><button className="variation-active" onClick={() => startGambitPractice(currentGambit, 'b')}>Practice as Black</button></div></section>
+                    <section className="analysis-panel opening-detail gambit-detail"><div className="panel-heading"><div><p className="eyebrow">THE IDEA</p><h2>{currentGambit.name}</h2></div><Sparkles size={18} className="detail-icon" /></div><p className="opening-description">{currentGambit.idea}</p><p className="variation-name">Gambit side: {currentGambit.side === 'w' ? 'White' : 'Black'} · {currentGambit.eco}</p><div className="san-line">{currentGambit.line.map((san, index) => <span key={`${san}-${index}`}>{index % 2 === 0 && <small>{Math.floor(index / 2) + 1}.</small>}{san}</span>)}</div><div className="gambit-side-select" role="group" aria-label="Your side"><button className="variation-active" onClick={() => startGambitPractice(currentGambit, 'w')}>Adaptive play as White</button><button className="variation-active" onClick={() => startGambitPractice(currentGambit, 'b')}>Adaptive play as Black</button></div></section>
                     <section className="coach-panel"><div className="coach-heading"><div className="coach-icon"><Lightbulb size={16} /></div><div><p className="eyebrow">WHEN IT IS ACCEPTED</p><h3>Know the compensation</h3></div></div><p className="coach-message">{currentGambit.acceptance}</p></section>
                   </>
                   : <>

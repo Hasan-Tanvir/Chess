@@ -19,7 +19,7 @@ Open the local URL printed by Vite. Verify production assets with `npm run build
 - Switch between light and dark themes; board motion respects reduced-motion preferences.
 - Study the Italian Game, Sicilian Defense, and Queen's Gambit with main lines and variations.
 - Train a broad book repertoire of classic, counter, and modern gambits. Choose to play as White or Black; Stockfish uses the opposite side.
-- Gambit practice follows the selected book line, identifies incorrect deviations, explains the compensation, then continues as a regular Stockfish game.
+- Gambit play is adaptive: Stockfish plays normally, recognized gambits are announced with their live SAN line, and play continues as a regular game.
 - Undo removes a complete turn and can be repeated to step back through multiple moves.
 - Autosave the current game and progression locally; keep the latest 10 games and resume any saved position.
 - Export a JSON backup and import it on another device. Automatic cloud sync requires a cloud account/backend and is not configured in this version.
