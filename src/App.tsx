@@ -63,6 +63,41 @@ const gambits: Gambit[] = [
   { id: 'gorin-gambit', name: 'Goring Gambit', eco: 'C44', side: 'w', style: 'Dynamic', line: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'c3'], idea: 'Offer a pawn in the center for fast development and open lines.', acceptance: 'Develop the knight and bishop quickly; central activity is the compensation.' },
   { id: 'blackmar-diemer', name: 'Blackmar-Diemer Gambit', eco: 'D00', side: 'w', style: 'Fast attack', line: ['d4', 'd5', 'e4', 'dxe4', 'Nc3', 'Nf6', 'f3'], idea: 'Sacrifice an early pawn to create an open e-file and active pieces.', acceptance: 'Push f3 to regain the pawn or open a route for the bishops and rook.' },
   { id: 'staunton-gambit', name: 'Staunton Gambit', eco: 'A82', side: 'w', style: 'Direct', line: ['d4', 'f5', 'e4', 'fxe4', 'Nc3', 'Nf6', 'Bg5'], idea: 'Challenge Black on the kingside and open the e-file.', acceptance: 'Gain a lead in development and prevent Black from repairing the central structure.' },
+  { id: 'muzio-gambit', name: 'Muzio Gambit', eco: 'C37', side: 'w', style: 'Sacrificial', line: ['e4', 'e5', 'f4', 'exf4', 'Nf3', 'g5', 'Bc4', 'g4', 'O-O'], idea: 'Develop with tempo while sacrificing pieces for a direct kingside attack.', acceptance: 'Do not collect material: open the e- and f-files and attack the king.' },
+  { id: 'kieseritzky-gambit', name: 'Kieseritzky Gambit', eco: 'C39', side: 'w', style: 'Open attack', line: ['e4', 'e5', 'f4', 'exf4', 'Nf3', 'g5', 'h4', 'g4', 'Ne5'], idea: 'Advance h-pawn and knights to challenge Black’s kingside pawns.', acceptance: 'Keep tempo and use the open h-file and f-file against castled pieces.' },
+  { id: 'allgaier-gambit', name: 'Allgaier Gambit', eco: 'C39', side: 'w', style: 'Open attack', line: ['e4', 'e5', 'f4', 'exf4', 'Nf3', 'g5', 'h4', 'g4', 'Ng5'], idea: 'Advance the knight directly toward f7 in a sharp race.', acceptance: 'Every tempo matters; seek checks and open lines before Black stabilizes.' },
+  { id: 'rice-gambit', name: 'Rice Gambit', eco: 'C39', side: 'w', style: 'Extreme attack', line: ['e4', 'e5', 'f4', 'exf4', 'Nf3', 'g5', 'h4', 'g4', 'Ne5', 'Nf6', 'Nxg4'], idea: 'Push the open attack as far as possible for a theoretical mating initiative.', acceptance: 'Only suitable for highly tactical positions; calculate checks rather than recovering material.' },
+  { id: 'elephant-gambit', name: 'Elephant Gambit', eco: 'C40', side: 'b', style: 'Counterattack', line: ['e4', 'e5', 'Nf3', 'd5', 'exd5', 'Bd6'], idea: 'Immediately strike e4 and challenge the center without a classical pawn structure.', acceptance: 'Recapture only while retaining development; watch d4 and e5 as central breakpoints.' },
+  { id: 'latvian-gambit', name: 'Latvian Gambit', eco: 'C40', side: 'b', style: 'Tactical', line: ['e4', 'e5', 'Nf3', 'f5', 'Nxe5', 'Qf6', 'd4', 'd6', 'Nc4', 'fxe4'], idea: 'Sacrifice a kingside pawn for an immediate initiative and open lines.', acceptance: 'Against 2...f5, return to development and avoid greedy pawn captures.' },
+  { id: 'halloween-gambit', name: 'Halloween Gambit', eco: 'C47', side: 'w', style: 'Surprise attack', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3', 'Nf6', 'Nxe5', 'Nxe5', 'd4'], idea: 'Sacrifice a knight for central pawns and lasting attacking activity.', acceptance: 'Use d4 and open e/f-lines; do not try to retain the knight.' },
+  { id: 'scotch-gambit', name: 'Scotch Gambit', eco: 'C44', side: 'w', style: 'Open game', line: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Bc4', 'Bb4+', 'c3'], idea: 'Develop quickly and recover the d-pawn through open central lines.', acceptance: 'Coordinate the bishop and queen; avoid exchanges that reduce the initiative.' },
+  { id: 'italian-gambit', name: 'Italian Gambit', eco: 'C54', side: 'w', style: 'Rapid development', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'd4', 'exd4', 'c3'], idea: 'Use the Italian setup to open the center and attack d4/f7 quickly.', acceptance: 'Develop the queen and knights first; the pawn is an investment in tempo.' },
+  { id: 'fried-liver', name: 'Fried Liver Attack', eco: 'C57', side: 'w', style: 'Tactical', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5', 'd5', 'exd5', 'Nxd5', 'Nxf7'], idea: 'Sacrifice the knight on f7 to expose the king and win tempi.', acceptance: 'Force king moves and coordinate the attack; do not retreat just for material.' },
+  { id: 'traxler', name: 'Traxler Counter-Gambit', eco: 'C57', side: 'b', style: 'Counterattack', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5', 'Bc5', 'Nxf7', 'Bxf2+'], idea: 'Ignore f7 and attack the white king through the dark-square complex.', acceptance: 'The defender must calculate: return the king to safety instead of grabbing pawns.' },
+  { id: 'blumenfeld-gambit', name: 'Blumenfeld Gambit', eco: 'E10', side: 'b', style: 'Queenside', line: ['d4', 'Nf6', 'c4', 'e6', 'Nf3', 'c5', 'd5', 'b5'], idea: 'Offer a queenside pawn for lasting central and queenside pressure.', acceptance: 'Meet the flank sacrifice with development and do not become passive in the center.' },
+  { id: 'donner-gambit', name: 'Donner Gambit', eco: 'D31', side: 'w', style: 'Counterplay', line: ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Bb4', 'e3', 'b6', 'Ne2', 'Ba6'], idea: 'Gain a rapid lead in development by accepting a tactical queenside concession.', acceptance: 'Use open e- and c-lines before Black’s bishop becomes fully active.' },
+  { id: 'tasmanian-gambit', name: 'Tasmanian Gambit', eco: 'A45', side: 'b', style: 'Unusual', line: ['d4', 'Nf6', 'e4', 'Nxe4', 'Nc3', 'Nxc3', 'bxc3'], idea: 'Use a temporary knight exchange to disturb ordinary Queen pawn structures.', acceptance: 'Accept only with accurate tactical calculation and quick development.' },
+  { id: 'lisitsin-gambit', name: 'Lisitsin Gambit', eco: 'A45', side: 'w', style: 'Central attack', line: ['d4', 'Nf6', 'Nf3', 'e6', 'Bg5', 'c5', 'e4'], idea: 'Push e4 and gain an early central initiative in a London-type structure.', acceptance: 'Support d4/e4 and keep the king safe; do not defend by passive pawn moves.' },
+  { id: 'carr-gambit', name: 'Carr Gambit', eco: 'C50', side: 'w', style: 'Surprise', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'h6', 'd4', 'exd4', 'O-O'], idea: 'Unbalance a conventional Italian position and open the center early.', acceptance: 'Castle fast and attack f7 or d4 before the extra pawn matters.' },
+  { id: 'bergen-gambit', name: 'Bergen Gambit', eco: 'C50', side: 'w', style: 'Sharp', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Be7', 'd4', 'exd4', 'c3'], idea: 'Open c/d files with a temporary pawn sacrifice in the Italian structure.', acceptance: 'Develop and use central control rather than trying to force recovery.' },
+  { id: 'noah-ark-gambit', name: "Noah's Ark Gambit", eco: 'C50', side: 'b', style: 'Central trap', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Nxe4'], idea: 'Use the Ruy Lopez sequence to trap or attack overextended white pieces.', acceptance: 'If ...Nxe4 comes, count checks and recapture accurately rather than material grabbing.' },
+  { id: 'wing-gambit-sicilian', name: 'Wing Gambit (Sicilian)', eco: 'B20', side: 'w', style: 'Queenside', line: ['e4', 'c5', 'b4', 'cxb4', 'a3', 'd5', 'exd5', 'Qxd5', 'Nf3'], idea: 'Offer b4 to open the a/b-files and avoid Black’s theoretical structures.', acceptance: 'Develop quickly and use the half-open files; do not expect to keep b-pawns.' },
+  { id: 'wing-gambit-french', name: 'Wing Gambit (French)', eco: 'C00', side: 'w', style: 'Kingside', line: ['e4', 'e6', 'Nf3', 'd5', 'e5', 'c5', 'b4', 'cxb4', 'a3'], idea: 'Challenge a locked French center with queenside space and tempo.', acceptance: 'Trade pawns only for active pieces and open the c/a-files.' },
+  { id: 'mcdonnell-gambit', name: 'McDonnell Gambit', eco: 'C44', side: 'w', style: 'Open attack', line: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'exd4', 'Nxd4'], idea: 'Pressure Black’s central knight and claim open lines after the pawn exchange.', acceptance: 'The knight move is a positional gambit: keep pressure rather than defending d4.' },
+  { id: 'portuguese-gambit', name: 'Portuguese Gambit', eco: 'C46', side: 'w', style: 'Dynamic', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'Nf6', 'Nxe5'], idea: 'Challenge a closed Ruy Lopez center with a temporary e-pawn capture.', acceptance: 'Recalculate tactical captures and use open lines around the king.' },
+  { id: 'tenner-gambit', name: 'Tenner Gambit', eco: 'C47', side: 'b', style: 'Counterplay', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Nc3', 'Nf6', 'd4', 'exd4', 'Nd5'], idea: 'Offer central exchanges to create a surprising knight attack.', acceptance: 'Find forcing moves and avoid overdefending loose central pieces.' },
+  { id: 'cochrane-gambit', name: 'Cochrane Gambit', eco: 'C42', side: 'w', style: 'Tactical', line: ['e4', 'e5', 'Nf3', 'Nf6', 'Nxe5', 'd6', 'Nxf7'], idea: 'Sacrifice a knight for tempo and king exposure against the Petroff.', acceptance: 'Use direct checks and open f/d-lines; Black may have the extra piece later.' },
+  { id: 'nakhmanson-gambit', name: 'Nakhmanson Gambit', eco: 'C42', side: 'w', style: 'Sacrificial', line: ['e4', 'e5', 'Nf3', 'Nf6', 'd4', 'exd4', 'O-O', 'Nxe4', 'Re1', 'd5', 'Nc3'], idea: 'Sacrifice material for piece activity and a direct attack in the Petroff.', acceptance: 'Continue developing while keeping the king protected and the e-file open.' },
+  { id: 'fajbergen-gambit', name: 'Fajbergen Gambit', eco: 'C50', side: 'w', style: 'Dynamic', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nd4', 'Nxe5', 'Qg5'], idea: 'Attack Black’s rapid knight maneuvers and expose tactical weaknesses.', acceptance: 'Calculate Queen checks and avoid losing the initiative to an exchange.' },
+  { id: 'marshall-gambit', name: 'Marshall Gambit', eco: 'C89', side: 'b', style: 'Dynamic', line: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6', 'O-O', 'Be7', 'Re1', 'b5', 'Bb3', 'd5'], idea: 'Sacrifice central pawns for open pieces and lasting attacking chances.', acceptance: 'Defend the long diagonal and c8-h3 line accurately; do not countergrabbingly.' },
+  { id: 'urusov-gambit', name: 'Urusov Gambit', eco: 'C24', side: 'w', style: 'Open attack', line: ['e4', 'e5', 'Bc4', 'Nf6', 'd4', 'exd4', 'Nf3'], idea: 'Open the center immediately in a Bishop’s Opening structure.', acceptance: 'Develop the knight and queen and attack f7 before Black consolidates.' },
+  { id: 'bishop-gambit', name: 'Bishop Gambit', eco: 'C33', side: 'w', style: 'Kingside', line: ['e4', 'e5', 'f4', 'exf4', 'Bc4'], idea: 'Develop the bishop instead of the knight while opening the f-file.', acceptance: 'Coordinate g3 and d4 ideas; the bishop actively restrains Black’s king.' },
+  { id: 'ponziani-gambit', name: 'Ponziani Gambit', eco: 'C44', side: 'w', style: 'Central', line: ['e4', 'e5', 'Nf3', 'Nc6', 'c3', 'd5', 'Qa4'], idea: 'Use c3 and Qa4 to attack d5 and disturb the Black pawn center.', acceptance: 'Do not overextend the d-pawn; maintain central and diagonal pressure.' },
+  { id: 'norwegian-gambit', name: 'Norwegian Gambit', eco: 'C21', side: 'w', style: 'Counterattack', line: ['e4', 'e5', 'd4', 'exd4', 'c3', 'dxc3', 'Nxc3'], idea: 'Accept a sacrifice for fast development and open f/d/c-lines.', acceptance: 'Move the knights and bishops with tempo; the pawns are not the objective.' },
+  { id: 'halasz-gambit', name: 'Halasz Gambit', eco: 'C30', side: 'w', style: 'Central', line: ['e4', 'e5', 'f4', 'd5', 'exd5', 'e4'], idea: 'Challenge the King’s Gambit structure with an immediate central break.', acceptance: 'Keep central tension and use open e/f-lines instead of collecting pawns.' },
+  { id: 'calabrese-countergambit', name: 'Calabrese Counter-Gambit', eco: 'C23', side: 'b', style: 'Counterattack', line: ['e4', 'e5', 'Bc4', 'f5', 'd3', 'Nf6', 'Nc3', 'Nc6'], idea: 'Attack the white Bishop opening by striking e4 with f-pawn play.', acceptance: 'The defender should improve development and use d4 or central breaks.' },
+  { id: 'icelandic-gambit', name: 'Icelandic Gambit', eco: 'B21', side: 'b', style: 'Tactical', line: ['e4', 'd5', 'exd5', 'Nf6', 'd4', 'Nxd5', 'c4', 'Nb4'], idea: 'Sacrifice a piece or pawn to create tactical pressure around d2/c7.', acceptance: 'Recapture carefully and defend d2/e2 rather than chasing the gambit pawn.' },
+  { id: 'scandinavian-gambit', name: 'Scandinavian Gambit', eco: 'B01', side: 'b', style: 'Central', line: ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3', 'Qa5', 'd4', 'Nf6', 'Nf3', 'Bg4'], idea: 'Use piece development and ...Bg4 to challenge the knight and c-pawn.', acceptance: 'Develop with tempo and delay king safety only while Black’s Queen remains exposed.' },
   { id: 'englund-gambit', name: 'Englund Gambit', eco: 'A40', side: 'b', style: 'Trapping', line: ['d4', 'e5', 'dxe5', 'Nc6', 'Nf3', 'Qe7', 'Bf4', 'Nb4'], idea: 'Challenge d4 immediately and aim for quick queenside activity.', acceptance: 'Accept development challenges calmly: recapture, attack loose pieces, and stay alert to tactical drops.' },
   { id: 'budapest-gambit', name: 'Budapest Gambit', eco: 'A51', side: 'b', style: 'Counterattack', line: ['d4', 'Nf6', 'c4', 'e5', 'dxe5', 'Ng4', 'Bf4', 'Nc6', 'Nf3'], idea: 'Offer a pawn to activate the king knight and create tactical play.', acceptance: 'Keep the initiative with ...Nc6 and ...Nb4 ideas; do not trade all attacking pieces.' },
   { id: 'benko-gambit', name: 'Benko (Volga) Gambit', eco: 'A57', side: 'b', style: 'Structural', line: ['d4', 'Nf6', 'c4', 'c5', 'd5', 'b5', 'cxb5', 'a6', 'bxa6'], idea: 'Give a flank pawn for open a/b-files and lasting pressure.', acceptance: 'Let the queenside pawns and rooks work. Returning the pawn is fine if the initiative disappears.' },
@@ -120,9 +155,18 @@ function createSafeChess(fen?: string) {
 
 function gambitNameFromHistory(history: string[]) {
   if (history.length < 3) return null
-  const normalized = history.join(' ')
   const matches = gambits
-    .filter((gambit) => normalized === gambit.line.slice(0, history.length).join(' '))
+    .filter((gambit) => {
+      const line = gambit.line
+      const comparedLength = Math.min(history.length, line.length)
+      if (comparedLength < 3) return false
+      let matchingMoves = 0
+      for (let index = 0; index < comparedLength; index += 1) {
+        if (history[index] === line[index]) matchingMoves += 1
+        else break
+      }
+      return matchingMoves >= 3
+    })
     .sort((a, b) => b.line.length - a.line.length)
   return matches[0] ?? null
 }
@@ -611,7 +655,9 @@ function App() {
     const game = gameRef.current
     if (game.history().length === 0) return
     game.undo()
-    if (game.turn() === 'b' && game.history().length > 0) game.undo()
+    while (game.history().length > 0 && game.turn() !== playerSideRef.current) {
+      game.undo()
+    }
     const history = game.history({ verbose: true })
     setFen(game.fen())
     setMoves(history)
@@ -627,16 +673,11 @@ function App() {
   }
 
   function startGambitPractice(gambit: Gambit, side: PlayerSide) {
-    const engineSide: PlayerSide = side === 'w' ? 'b' : 'w'
-    let practiceGambit = gambit
-    if (practiceGambit.side !== engineSide) {
-      practiceGambit = gambits.find((item) => item.side === engineSide) ?? gambit
-    }
     const game = new Chess()
     gameRef.current = game
     setCurrentGameId(createGameId())
-    setGambitId(practiceGambit.id)
-    gambitIdRef.current = practiceGambit.id
+    setGambitId(gambit.id)
+    gambitIdRef.current = gambit.id
     setPlayerSide(side)
     playerSideRef.current = side
     setGambitPractice(true)
@@ -651,7 +692,7 @@ function App() {
     setReviewedMove('')
     setMoveGrade(null)
     setView('play')
-    setFeedback(`Gambit practice: ${practiceGambit.name}. You play ${side === 'w' ? 'White' : 'Black'}; the engine will play the opposite side.`)
+    setFeedback(`Gambit practice: ${gambit.name}. You play ${side === 'w' ? 'White' : 'Black'}; Stockfish plays ${side === 'w' ? 'Black' : 'White'} and follows the book line before continuing as a regular game.`)
   }
 
   function setOpening(id: string) {
